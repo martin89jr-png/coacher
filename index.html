@@ -119,6 +119,7 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 .swatches button{width:32px;height:32px;border-radius:50%;border:3px solid transparent}
 .swatches button.on{border-color:var(--ink)}
 .contact{display:grid;gap:2px;font-size:14px}.contact a{color:var(--blue2);text-decoration:none;overflow-wrap:anywhere}.contact a:hover{text-decoration:underline}.mailbox{display:grid;gap:6px}
+.seen{white-space:nowrap}.seen.now{color:var(--ja);font-weight:600}.seen.now::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ja);margin-right:5px;vertical-align:1px}.seen.off{opacity:.8}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
 .legend span{display:inline-flex;gap:5px;align-items:center}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile{grid-template-columns:1fr}.pcard{position:static}}
@@ -147,7 +148,7 @@ const TYPES={"Mästerskap":"#d6336c","Sweden Tour Pro":"#0b8a9e","Sweden Tour St
 const COLORS=["#1747a6","#e8590c","#2f9e44","#c2255c","#7048e8","#0b8a9e","#b08800","#5c940d","#d9480f","#495057","#1098ad","#ae3ec9"];
 const MON=["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
 const ST={ja:"Bemannad",kanske:"Preliminär","":"Ingen coach"};
-const S={role:"",allowed:[],comps:[],coaches:[],assign:[],view:"tavlingar",q:"",sort:"datum",coachF:"",typeF:"",statusF:"all",showPast:false,myId:null,meCoach:null,profileId:null,canWrite:true,loaded:false};
+const S={role:"",allowed:[],presence:[],comps:[],coaches:[],assign:[],view:"tavlingar",q:"",sort:"datum",coachF:"",typeF:"",statusF:"all",showPast:false,myId:null,meCoach:null,profileId:null,canWrite:true,loaded:false};
 let db=null,fs=null,auth=null,unsubs=[];
 const mkDb=()=>({collection:name=>({onSnapshot:(f,e)=>onSnapshot(collection(fs,name),f,e),
   doc:id=>{const r=id?doc(fs,name,id):doc(collection(fs,name));return{id:r.id,set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r)}}})});
@@ -175,6 +176,20 @@ function compStatus(cid){const a=assignFor(cid);return a.some(x=>x.status==="ja"
 function myStatus(cid){if(!S.meCoach)return "";const a=S.assign.find(x=>x.comp===cid&&x.coach===S.meCoach.id);return a?a.status:""}
 
 /* ---------- data ---------- */
+let lastMark=0;
+function markSeen(){if(!fs||!S.myId||Date.now()-lastMark<30*60e3)return;lastMark=Date.now();
+  setDoc(doc(fs,"presence",S.myId),{email:S.myEmail,lastSeen:new Date().toISOString()}).catch(()=>{})}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.loaded)markSeen()});
+function seenText(iso){if(!iso)return "";const d=new Date(iso),now=new Date(),min=(now-d)/6e4;
+  if(min<15)return "Inloggad nu";
+  const t=d.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"});
+  const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate());const dd=Math.round((day(now)-day(d))/864e5);
+  if(dd===0)return "Senast inloggad idag "+t;if(dd===1)return "Senast inloggad igår "+t;
+  return "Senast inloggad "+d.getDate()+" "+MON[d.getMonth()].slice(0,3)+(d.getFullYear()!==now.getFullYear()?" "+d.getFullYear():"")}
+const seenByUid=uid=>{const p=uid&&S.presence.find(x=>x.id===uid);return p?p.lastSeen:""};
+const seenByEmail=em=>{const p=S.presence.find(x=>x.email===em);return p?p.lastSeen:""};
+function seenLine(c){if(!c.userId)return `<span class="seen off">Inte inloggad ännu</span>`;const t=seenText(seenByUid(c.userId));
+  return `<span class="seen ${t==="Inloggad nu"?"now":""}">${esc(t||"Kopplad")}</span>`}
 function gate(html){$("#nav").hidden=true;$("#main").innerHTML=`<div class="empty gate" style="display:grid;gap:12px;justify-items:center">${html}</div>`}
 const LS="coacher-login-email";
 const lsGet=()=>{try{return localStorage.getItem(LS)||""}catch(e){return ""}},lsSet=v=>{try{v?localStorage.setItem(LS,v):localStorage.removeItem(LS)}catch(e){}};
@@ -215,7 +230,8 @@ function init(){
     const timer=setTimeout(()=>{if(!S.loaded)gate('Det går inte att nå listan just nu. Försök igen om en stund.')},10000);
     const onErr=e=>{clearTimeout(timer);toast("Kunde inte läsa data ("+e.code+")")};
     const sub=(name,key)=>unsubs.push(db.collection(name).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;clearTimeout(timer);resolveMe();render()},onErr));
-    sub("comps","comps");sub("coaches","coaches");sub("assign","assign");if(isAdmin())sub("allowed","allowed");
+    sub("comps","comps");sub("coaches","coaches");sub("assign","assign");sub("presence","presence");if(isAdmin())sub("allowed","allowed");
+    markSeen();
   });
 }
 function resolveMe(){
@@ -285,7 +301,7 @@ function coachView(){
   ${S.coaches.length?`<div class="grid">${S.coaches.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(c=>{
     const mine=S.assign.filter(a=>a.coach===c.id&&S.comps.some(x=>x.id===a.comp&&(x.end||x.start||"")>=today));
     const ja=mine.filter(a=>a.status==="ja").length,k=mine.length-ja;
-    return `<div class="coach" style="--cc:${esc(c.color)}"><div class="hd"><div class="av">${esc(initials(c.name))}</div><div><h3>${esc(c.name)}</h3><div class="note">Coach${c.userId?" · kopplad":""}</div></div></div>${contact(c)}
+    return `<div class="coach" style="--cc:${esc(c.color)}"><div class="hd"><div class="av">${esc(initials(c.name))}</div><div><h3>${esc(c.name)}</h3><div class="note">Coach · ${seenLine(c)}</div></div></div>${contact(c)}
     <div class="load" title="${ja} klara, ${k} kanske"><span style="width:${ja/up*100}%;background:var(--ja)"></span><span style="width:${k/up*100}%;background:var(--kanske)"></span></div>
     <div class="note"><b style="color:var(--ink)">${ja}</b> klara · <b style="color:var(--ink)">${k}</b> kanske</div>
     <div class="row" style="justify-content:flex-start"><button class="btn small" data-prof="${esc(c.id)}">Visa profil</button><button class="btn small ghost" data-cf2="${esc(c.id)}">Filtrera tävlingar</button></div></div>`}).join("")}</div>`:`<div class="empty">Inga coacher ännu.</div>`}`;
@@ -297,7 +313,7 @@ function profileView(){
   const mine=S.assign.filter(a=>a.coach===c.id).map(a=>({a,comp:S.comps.find(x=>x.id===a.comp)})).filter(x=>x.comp).sort((x,y)=>(x.comp.start||"").localeCompare(y.comp.start||""));
   const up=mine.filter(x=>(x.comp.end||x.comp.start||"")>=today),past=mine.length-up.length;
   const days=up.filter(x=>x.a.status==="ja").reduce((s,x)=>s+Math.round((new Date((x.comp.end||x.comp.start)+"T12:00")-new Date(x.comp.start+"T12:00"))/864e5)+1,0);
-  return `<div class="profile"><aside class="pcard" style="--cc:${esc(c.color)}"><div class="av">${esc(initials(c.name))}</div><div><h2>${esc(c.name)}</h2><div class="note">Coach${isMe?" · det här är du":""}</div></div>${contact(c)||(isMe?`<p class="note" style="margin:0">Lägg till mail och telefon under Redigera så kan andra nå dig.</p>`:"")}
+  return `<div class="profile"><aside class="pcard" style="--cc:${esc(c.color)}"><div class="av">${esc(initials(c.name))}</div><div><h2>${esc(c.name)}</h2><div class="note">Coach${isMe?" · det här är du":""}</div><div class="note">${seenLine(c)}</div></div>${contact(c)||(isMe?`<p class="note" style="margin:0">Lägg till mail och telefon under Redigera så kan andra nå dig.</p>`:"")}
    <div class="stats" style="grid-template-columns:1fr 1fr;margin:0"><div class="stat"><b style="color:var(--ja)">${up.filter(x=>x.a.status==="ja").length}</b><span>klara</span></div><div class="stat"><b style="color:var(--kanske)">${up.filter(x=>x.a.status==="kanske").length}</b><span>kanske</span></div><div class="stat"><b>${days}</b><span>tävlingsdagar</span></div><div class="stat"><b>${past}</b><span>passerade</span></div></div>
    <div class="row" style="justify-content:flex-start">${isMe||(c.userId&&!isAdmin())?"":`<button class="btn small" data-claim="${esc(c.id)}">Det här är jag</button>`}${isAdmin()||isMe?`<button class="btn small ghost" data-editcoach="${esc(c.id)}">Redigera</button>`:""}${isAdmin()&&c.userId&&!isMe?`<button class="btn small ghost" data-unlink="${esc(c.id)}">Lossa koppling</button>`:""}${S.meCoach&&!isMe?`<button class="btn small ghost" data-prof="${esc(S.meCoach.id)}">Till min profil</button>`:""}</div></aside>
    <section><h2 style="font-size:28px;margin-bottom:10px">${isMe?"Mina tävlingar":"Tävlingar för "+esc(c.name)}</h2>
@@ -307,7 +323,7 @@ function adminView(){
   const list=S.allowed.slice().sort((a,b)=>a.id.localeCompare(b.id));
   return `<div class="profile"><aside class="pcard"><h2>Behöriga</h2><p class="note" style="margin:0">Bara dessa mailadresser kan logga in (med mail-länk eller Google). <b>Coach</b> ändrar sina egna anmälningar och kan lägga till tävlingar. <b>Admin</b> kan ändra allt.</p>
    <form id="alF" class="f" style="grid-template-columns:1fr"><label>Mailadress<input name="em" type="email" required placeholder="namn@klubb.se"></label><label>Roll<select name="rl"><option value="coach">Coach</option><option value="admin">Admin</option></select></label><button class="btn">Lägg till</button></form></aside>
-   <section><div class="list">${list.map(a=>`<div class="card" style="--tc:${a.role==="admin"?"var(--ball)":"var(--blue2)"};grid-template-columns:minmax(0,1fr) auto"><div><h3 style="font-size:18px;overflow-wrap:anywhere">${esc(a.id)}</h3><div class="meta">${a.role==="admin"?"Admin":"Coach"}${a.id===S.myEmail?" · du":""}</div></div>
+   <section><div class="list">${list.map(a=>`<div class="card" style="--tc:${a.role==="admin"?"var(--ball)":"var(--blue2)"};grid-template-columns:minmax(0,1fr) auto"><div><h3 style="font-size:18px;overflow-wrap:anywhere">${esc(a.id)}</h3><div class="meta">${a.role==="admin"?"Admin":"Coach"}${a.id===S.myEmail?" · du":""} · ${seenByEmail(a.id)?esc(seenText(seenByEmail(a.id))):"Har inte loggat in"}</div></div>
      <div class="row">${a.id===S.myEmail?"":`<button class="btn small ghost" data-role="${esc(a.id)}">${a.role==="admin"?"Gör till coach":"Gör till admin"}</button><button class="btn small ghost" data-unallow="${esc(a.id)}" style="color:#d6336c">Ta bort</button>`}</div></div>`).join("")||'<div class="empty">Inga behöriga ännu.</div>'}</div>
    <h2 style="font-size:28px;margin:28px 0 8px">Backup</h2><p class="note">Ladda ner all data som en fil, eller läs in en tidigare backup (befintliga poster med samma id skrivs över).</p>
    <div class="row" style="justify-content:flex-start"><button class="btn" id="expBtn">Ladda ner backup</button><label class="btn ghost" style="display:inline-grid;place-items:center">Läs in backup<input type="file" id="impFile" accept=".json,application/json" hidden></label></div></section></div>`;

@@ -50,6 +50,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Senast inloggad: var och en skriver bara sin egen rad, alla behöriga kan läsa.
+    match /presence/{uid} {
+      allow read: if isAllowed();
+      allow write: if isAllowed() && uid == request.auth.uid &&
+        request.resource.data.email == myEmail();
+    }
+
     // Vem som jobbar var: varje coach ändrar bara sina egna rader, admin ändrar alla.
     // Vill ni att alla coacher ska kunna ändra alla rader: byt de två raderna nedan mot
     //   allow create, update, delete: if isAllowed();
