@@ -1,0 +1,65 @@
+rules_version = '2';
+
+// Säkerhetsregler för "Coacher på tävlingar".
+// Klistra in hela filen under Firestore Database → Rules i Firebase och tryck Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    function isAllowed() {
+      return signedIn() && exists(/databases/$(database)/documents/allowed/$(myEmail()));
+    }
+    function isAdmin() {
+      return isAllowed() &&
+        get(/databases/$(database)/documents/allowed/$(myEmail())).data.role == 'admin';
+    }
+    function ownsCoach(coachId) {
+      return get(/databases/$(database)/documents/coaches/$(coachId)).data.get('userId', '') == request.auth.uid;
+    }
+
+    // Vilka Google-konton som får logga in. Bara admin kan ändra listan.
+    match /allowed/{email} {
+      allow get: if signedIn() && (email == myEmail() || isAdmin());
+      allow list, write: if isAdmin();
+    }
+
+    // Tävlingar: alla behöriga kan lägga till och ändra, bara admin kan ta bort.
+    match /comps/{compId} {
+      allow read: if isAllowed();
+      allow create, update: if isAllowed();
+      allow delete: if isAdmin();
+    }
+
+    // Coacher: man kan skapa sig själv, ändra sin egen profil och koppla sig
+    // till en coach som inte redan är kopplad. Admin kan ändra och ta bort alla.
+    match /coaches/{coachId} {
+      allow read: if isAllowed();
+      allow create: if isAdmin() ||
+        (isAllowed() && request.resource.data.get('userId', '') == request.auth.uid);
+      allow update: if isAdmin() || (isAllowed() && (
+        (resource.data.get('userId', '') == request.auth.uid &&
+          request.resource.data.get('userId', '') in [request.auth.uid, '']) ||
+        (resource.data.get('userId', '') == '' &&
+          request.resource.data.get('userId', '') == request.auth.uid)
+      ));
+      allow delete: if isAdmin();
+    }
+
+    // Vem som jobbar var: varje coach ändrar bara sina egna rader, admin ändrar alla.
+    // Vill ni att alla coacher ska kunna ändra alla rader: byt de två raderna nedan mot
+    //   allow create, update, delete: if isAllowed();
+    match /assign/{assignId} {
+      allow read: if isAllowed();
+      allow create, update: if isAllowed() &&
+        assignId == request.resource.data.comp + '__' + request.resource.data.coach &&
+        request.resource.data.status in ['ja', 'kanske'] &&
+        (isAdmin() || ownsCoach(request.resource.data.coach));
+      allow delete: if isAllowed() && (isAdmin() || ownsCoach(resource.data.coach));
+    }
+  }
+}
