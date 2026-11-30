@@ -148,6 +148,8 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 @media(max-width:760px){.calwrap{grid-template-columns:1fr}}
 @media(max-width:600px){.sess{grid-template-columns:56px minmax(0,1fr);gap:10px;padding:12px 10px}.stime b{font-size:19px}.hrow{flex-wrap:wrap}}
 .f label.chip{display:inline-flex;font-weight:500;font-size:15px}.chip input[type=checkbox]{min-height:0;padding:0;width:18px;height:18px;margin:0;accent-color:var(--blue2)}
+.grow{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.grow input[name=name]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:16px;min-height:40px}.grow input[type=color]{width:40px;height:40px;border:0;padding:0;background:none}#gNew{grid-template-columns:44px minmax(0,1fr) auto;border:0}
+@media(max-width:600px){.grow{grid-template-columns:44px minmax(0,1fr) auto}.grow .note{display:none}.grow [data-gdel]{grid-column:2/-1;justify-self:start}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
 .legend span{display:inline-flex;gap:5px;align-items:center}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile{grid-template-columns:1fr}.pcard{position:static}}
@@ -176,7 +178,7 @@ const TYPES={"Mästerskap":"#d6336c","Sweden Tour Pro":"#0b8a9e","Sweden Tour St
 const COLORS=["#1747a6","#e8590c","#2f9e44","#c2255c","#7048e8","#0b8a9e","#b08800","#5c940d","#d9480f","#495057","#1098ad","#ae3ec9"];
 const MON=["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
 const ST={ja:"Bemannad",kanske:"Preliminär","":"Ingen coach"};
-const S={role:"",allowed:[],presence:[],schoolvisits:[],svsign:[],trainslots:[],trainex:[],svMonth:"",svDay:"",week:"",comps:[],coaches:[],assign:[],view:"tavlingar",q:"",sort:"datum",coachF:"",typeF:"",statusF:"all",showPast:false,myId:null,meCoach:null,profileId:null,canWrite:true,loaded:false};
+const S={role:"",allowed:[],presence:[],schoolvisits:[],svsign:[],trainslots:[],trainex:[],groups:[],groupF:"",svMonth:"",svDay:"",week:"",comps:[],coaches:[],assign:[],view:"tavlingar",q:"",sort:"datum",coachF:"",typeF:"",statusF:"all",showPast:false,myId:null,meCoach:null,profileId:null,canWrite:true,loaded:false};
 let db=null,fs=null,auth=null,unsubs=[];
 const mkDb=()=>({collection:name=>({onSnapshot:(f,e)=>onSnapshot(collection(fs,name),f,e),
   doc:id=>{const r=id?doc(fs,name,id):doc(collection(fs,name));return{id:r.id,set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r)}}})});
@@ -288,7 +290,7 @@ async function start(u){
     const timer=setTimeout(()=>{if(!S.loaded)gate('Det går inte att nå listan just nu. Försök igen om en stund.')},10000);
     const onErr=e=>{clearTimeout(timer);toast("Kunde inte läsa data ("+e.code+")")};
     const sub=(name,key)=>unsubs.push(db.collection(name).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;clearTimeout(timer);resolveMe();render()},onErr));
-    sub("comps","comps");sub("coaches","coaches");sub("assign","assign");sub("presence","presence");sub("schoolvisits","schoolvisits");sub("svsign","svsign");sub("trainslots","trainslots");sub("trainex","trainex");if(isAdmin())sub("allowed","allowed");
+    sub("comps","comps");sub("coaches","coaches");sub("assign","assign");sub("presence","presence");sub("schoolvisits","schoolvisits");sub("svsign","svsign");sub("trainslots","trainslots");sub("groups","groups");sub("trainex","trainex");if(isAdmin())sub("allowed","allowed");
     markSeen();
   }
 }
@@ -387,13 +389,13 @@ function adminView(){
    <div class="row" style="justify-content:flex-start"><button class="btn" id="expBtn">Ladda ner backup</button><label class="btn ghost" style="display:inline-grid;place-items:center">Läs in backup<input type="file" id="impFile" accept=".json,application/json" hidden></label></div></section></div>`;
 }
 async function exportData(){
-  const out={exported:new Date().toISOString(),coaches:{},comps:{},assign:{},schoolvisits:{},svsign:{},trainslots:{},trainex:{}};
-  for(const k of ["coaches","comps","assign","schoolvisits","svsign","trainslots","trainex"])for(const d of S[k]){const {id,...rest}=d;out[k][id]=rest}
+  const out={exported:new Date().toISOString(),coaches:{},comps:{},assign:{},schoolvisits:{},svsign:{},trainslots:{},trainex:{},groups:{}};
+  for(const k of ["coaches","comps","assign","schoolvisits","svsign","trainslots","trainex","groups"])for(const d of S[k]){const {id,...rest}=d;out[k][id]=rest}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download="coacher-backup-"+today+".json";document.body.appendChild(a);a.click();a.remove();
 }
 async function importData(file){
   let data;try{data=JSON.parse(await file.text())}catch(e){toast("Filen kunde inte läsas");return}
-  const ops=[];for(const k of ["coaches","comps","assign","schoolvisits","svsign","trainslots","trainex"])for(const [id,v] of Object.entries(data[k]||{})){if(v&&typeof v==="object"){const b={...v};if(k==="coaches")b.userId=b.userId||"";ops.push([k,id,b])}}
+  const ops=[];for(const k of ["coaches","comps","assign","schoolvisits","svsign","trainslots","trainex","groups"])for(const [id,v] of Object.entries(data[k]||{})){if(v&&typeof v==="object"){const b={...v};if(k==="coaches")b.userId=b.userId||"";ops.push([k,id,b])}}
   if(!ops.length){toast("Ingen data hittades i filen");return}
   try{for(let i=0;i<ops.length;i+=400){const b=writeBatch(fs);ops.slice(i,i+400).forEach(([k,id,v])=>b.set(doc(fs,k,id),v));await b.commit()}toast(ops.length+" poster inlästa")}catch(e){toast("Inläsningen misslyckades ("+e.code+")")}
 }
@@ -480,6 +482,25 @@ function svDetail(id){const v=S.schoolvisits.find(x=>x.id===id);if(!v)return;
   open("");draw()}
 
 /* ---------- Träningar ---------- */
+const GCOL=["#1747a6","#e8590c","#2f9e44","#c2255c","#7048e8","#0b8a9e","#b08800","#d9480f","#495057"];
+const sortedGroups=()=>S.groups.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","sv"));
+const groupOf=sl=>sl&&sl.groupId?S.groups.find(g=>g.id===sl.groupId):null;
+const gName=sl=>{const g=groupOf(sl);return g?g.name:(sl&&sl.group)||""};
+const gColor=sl=>{const g=groupOf(sl);return g&&g.color?g.color:"var(--blue2)"};
+function groupsDialog(){
+  const used=id=>S.trainslots.filter(x=>x.groupId===id).length;
+  const draw=()=>{$("#dlgBody").innerHTML=`<h2>Grupper</h2><p class="note" style="margin:0">Ändrar du ett namn eller en färg här uppdateras alla pass i gruppen.</p>
+   <div class="assign">${sortedGroups().map(g=>`<form class="grow" data-gid="${esc(g.id)}"><input type="color" name="color" value="${esc(g.color||"#1747a6")}" aria-label="Färg"><input name="name" required value="${esc(g.name)}" aria-label="Gruppnamn"><span class="note">${used(g.id)} pass</span><button class="btn small ghost">Spara</button><button type="button" class="btn small ghost" data-gdel="${esc(g.id)}" style="color:#d6336c">Ta bort</button></form>`).join("")||'<p class="note">Inga grupper ännu.</p>'}</div>
+   <form id="gNew" class="grow"><input type="color" name="color" value="${GCOL[S.groups.length%GCOL.length]}" aria-label="Färg"><input name="name" required placeholder="Ny grupp, t.ex. Nybörjare"><button class="btn small">Lägg till</button></form>
+   <div class="row"><button class="btn" data-close>Klar</button></div>`;
+   $("#dlgBody").querySelectorAll("form.grow").forEach(f=>f.onsubmit=async e=>{e.preventDefault();const nm=f.name.value.trim(),col=f.color.value;if(!nm)return;
+     if(f.id==="gNew"){if(await w(()=>db.collection("groups").doc().set({name:nm,color:col}),"Gruppen är tillagd"))setTimeout(draw,150)}
+     else{const id=f.dataset.gid;if(await w(()=>db.collection("groups").doc(id).set({name:nm,color:col}),"Sparat"))setTimeout(draw,150)}});
+   $("#dlgBody").querySelectorAll("[data-gdel]").forEach(b=>b.onclick=async()=>{const id=b.dataset.gdel,n=used(id);
+     if(n){toast(`Gruppen används av ${n} pass. Ändra eller ta bort passen först.`);return}
+     if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}
+     if(await w(()=>db.collection("groups").doc(id).delete(),"Gruppen är borttagen"))setTimeout(draw,150)})};
+  open("");draw()}
 const slotOn=(sl,d)=>(+sl.weekday===wdIdx(d)+1)&&(!sl.from||d>=sl.from)&&(!sl.to||d<=sl.to);
 const exFor=(slot,d)=>S.trainex.filter(x=>x.slot===slot&&x.date===d);
 function sessionsOn(d){return S.trainslots.filter(sl=>slotOn(sl,d)).sort((a,b)=>(a.start||"").localeCompare(b.start||"")).map(sl=>{
@@ -487,7 +508,7 @@ function sessionsOn(d){return S.trainslots.filter(sl=>slotOn(sl,d)).sort((a,b)=>
   const ord=(sl.coaches||[]).filter(id=>coachById(id));const absIds=abs.map(x=>x.absent);
   const open=abs.filter(x=>!x.subCoach);return {sl,d,cancel,abs,ord,absIds,open}})}
 function openRequests(days=28){const out=[];for(let i=0;i<days;i++){const d=addDays(today,i);for(const s of sessionsOn(d))if(!s.cancel)for(const x of s.open)out.push({...s,x})}return out}
-const sessTitle=s=>`${s.sl.group||"Träning"} ${fmtDay(s.d)} ${s.sl.start||""}`;
+const sessTitle=s=>`${gName(s.sl)||"Träning"} ${fmtDay(s.d)} ${s.sl.start||""}`;
 function sessionCard(s){const me=myId(),sl=s.sl,isOrd=s.ord.includes(me),myAbs=s.abs.find(x=>x.absent===me),mySub=s.abs.find(x=>x.subCoach===me);
   const st=s.cancel?["Inställd","var(--none)"]:s.open.length?["Behöver ersättare","#d6336c"]:s.abs.length?["Ersättare klar","var(--ja)"]:["",""];
   const people=s.ord.map(id=>{const a=s.abs.find(x=>x.absent===id);return a?tok(coachById(id),"absent",` <em>${esc(a.reason||"frånvarande")}</em>`):tok(coachById(id))}).join("")+
@@ -500,20 +521,22 @@ function sessionCard(s){const me=myId(),sl=s.sl,isOrd=s.ord.includes(me),myAbs=s
     else if(s.open.length&&!myAbs)btns+=`<button class="btn small" data-takesub="${esc(s.open[0].id)}">Jag tar den</button>`;
   }
   if(isAdmin())btns+=`<button class="btn small ghost" data-cancel="${esc(sl.id)}|${s.d}">${s.cancel?"Ångra inställd":"Ställ in"}</button><button class="btn small ghost" data-editslot="${esc(sl.id)}">Ändra pass</button>`;
-  return `<article class="sess ${s.cancel?"cancelled":""}" style="--tc:${sl.color||"var(--blue2)"}"><div class="stime"><b>${esc(sl.start||"")}</b><span>${esc(sl.end||"")}</span></div>
-   <div><h3>${esc(sl.group||"Träning")}</h3><div class="meta">${sl.hall?`<span>${esc(sl.hall)}</span>`:""}${st[0]?`<span class="stag" style="--sc:${st[1]}">${st[0]}</span>`:""}</div>
+  return `<article class="sess ${s.cancel?"cancelled":""}" style="--tc:${esc(gColor(sl))}"><div class="stime"><b>${esc(sl.start||"")}</b><span>${esc(sl.end||"")}</span></div>
+   <div><h3>${esc(gName(sl)||"Träning")}</h3><div class="meta">${sl.hall?`<span>${esc(sl.hall)}</span>`:""}${st[0]?`<span class="stag" style="--sc:${st[1]}">${st[0]}</span>`:""}</div>
    <div class="tokens">${people||`<span class="note">Ingen ordinarie coach</span>`}</div>${btns?`<div class="row" style="justify-content:flex-start;margin-top:8px">${btns}</div>`:""}</div></article>`}
 function trainView(){
   const ws=S.week||mondayOf(today),we=addDays(ws,6),reqs=openRequests();
-  let days="";for(let i=0;i<7;i++){const d=addDays(ws,i),ss=sessionsOn(d);if(!ss.length)continue;
+  const gf=S.groupF||"";let days="";for(let i=0;i<7;i++){const d=addDays(ws,i),ss=sessionsOn(d).filter(x=>!gf||(x.sl.groupId||"")===gf);if(!ss.length)continue;
     days+=`<h2 class="month ${d===today?"tday":""}">${esc(longDay(d))}${d===today?" · idag":""}</h2><div class="list">${ss.map(sessionCard).join("")}</div>`}
-  return `<div class="bar"><h2 style="font-size:30px;flex:1">Träningar</h2>${isAdmin()?`<button class="btn" id="addSlot">+ Nytt träningspass</button>`:""}</div>
-  ${reqs.length?`<div class="help"><h3>Behöver ersättare (${reqs.length})</h3>${reqs.map(r=>`<div class="hrow"><div><b>${esc(r.sl.group||"Träning")}</b> · ${esc(DSH[wdIdx(r.d)])} ${esc(fmtDay(r.d))} ${esc(r.sl.start||"")}${r.sl.hall?" · "+esc(r.sl.hall):""}<div class="note">${esc((coachById(r.x.absent)||{}).name||"Någon")} kan inte${r.x.reason?" ("+esc(r.x.reason)+")":""}</div></div>${S.meCoach&&r.x.absent!==myId()?`<button class="btn small" data-takesub="${esc(r.x.id)}">Jag tar den</button>`:`<span class="note">Väntar på ersättare</span>`}</div>`).join("")}</div>`:""}
+  return `<div class="bar"><h2 style="font-size:30px;flex:1">Träningar</h2>${isAdmin()?`<button class="btn ghost" id="manGroups">Grupper</button><button class="btn" id="addSlot">+ Nytt träningspass</button>`:""}</div>
+  ${S.groups.length>1?`<div class="chips"><button class="chip ${gf?"":"on"}" data-gf="">Alla grupper</button>${sortedGroups().map(g=>`<button class="chip ${gf===g.id?"on":""}" data-gf="${esc(g.id)}"><span class="dot" style="background:${esc(g.color||"#1747a6")}"></span>${esc(g.name)}</button>`).join("")}</div>`:""}
+  ${reqs.length?`<div class="help"><h3>Behöver ersättare (${reqs.length})</h3>${reqs.map(r=>`<div class="hrow"><div><b>${esc(gName(r.sl)||"Träning")}</b> · ${esc(DSH[wdIdx(r.d)])} ${esc(fmtDay(r.d))} ${esc(r.sl.start||"")}${r.sl.hall?" · "+esc(r.sl.hall):""}<div class="note">${esc((coachById(r.x.absent)||{}).name||"Någon")} kan inte${r.x.reason?" ("+esc(r.x.reason)+")":""}</div></div>${S.meCoach&&r.x.absent!==myId()?`<button class="btn small" data-takesub="${esc(r.x.id)}">Jag tar den</button>`:`<span class="note">Väntar på ersättare</span>`}</div>`).join("")}</div>`:""}
   <div class="calnav" style="margin:6px 0 4px"><button class="btn small ghost" data-wk="-7" aria-label="Föregående vecka">‹</button><b>Vecka ${weekNo(ws)} · ${esc(fmtDay(ws))} – ${esc(fmtDay(we))}</b><button class="btn small ghost" data-wk="7" aria-label="Nästa vecka">›</button>${ws!==mondayOf(today)?`<button class="linkb" data-wk="0">Denna vecka</button>`:""}</div>
   ${days||`<div class="empty">${S.trainslots.length?"Inga träningar den här veckan.":isAdmin()?"Inga träningspass inlagda ännu. Lägg till klubbens ordinarie pass med \"+ Nytt träningspass\".":"Inga träningspass inlagda ännu."}</div>`}`}
 function slotForm(sl={}){const sel=new Set(sl.coaches||[]);
   open(`<h2>${sl.id?"Ändra träningspass":"Nytt träningspass"}</h2><form id="slF" class="f">
-  <label class="w">Grupp<input name="group" required placeholder="t.ex. A-gruppen" value="${esc(sl.group)}"></label>
+  <label class="w">Grupp<select name="groupId" id="slGroup">${sortedGroups().map(g=>`<option value="${esc(g.id)}" ${sl.groupId===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}${sl.id&&!sl.groupId&&gName(sl)?`<option value="" selected>${esc(gName(sl))}</option>`:""}<option value="__new" ${!S.groups.length&&!sl.id?"selected":""}>+ Ny grupp…</option></select></label>
+  <label class="w" id="newGroupL" ${!S.groups.length&&!sl.id?"":"hidden"}>Namn på ny grupp<input name="newGroup" placeholder="t.ex. A-gruppen"></label>
   <label>Veckodag<select name="weekday">${DAYS.map((x,i)=>`<option value="${i+1}" ${+sl.weekday===i+1?"selected":""}>${x}</option>`).join("")}</select></label>
   <label>Hall<input name="hall" placeholder="t.ex. Ulvsundahallen" value="${esc(sl.hall)}"></label>
   <label>Starttid<input type="time" name="start" required value="${esc(sl.start||"17:00")}"></label>
@@ -522,12 +545,16 @@ function slotForm(sl={}){const sel=new Set(sl.coaches||[]);
   <label>Gäller till (valfritt)<input type="date" name="to" value="${esc(sl.to)}"></label>
   <div class="w"><div style="font-size:14px;font-weight:600;margin-bottom:6px">Ordinarie coacher</div><div class="chips" style="margin:0">${sortedCoaches().map(c=>`<label class="chip"><input type="checkbox" name="co" value="${esc(c.id)}" ${sel.has(c.id)?"checked":""}> ${esc(c.name)}</label>`).join("")}</div></div>
   <div class="row w">${sl.id?`<button type="button" class="btn ghost" id="delSl" style="margin-right:auto;color:#d6336c">Ta bort</button>`:""}<button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Spara</button></div></form>`);
-  $("#slF").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const d={group:String(fd.get("group")).trim(),weekday:+fd.get("weekday"),hall:String(fd.get("hall")).trim(),start:fd.get("start"),end:fd.get("end"),from:fd.get("from"),to:fd.get("to"),coaches:fd.getAll("co")};
+  const gs=$("#slGroup");gs.onchange=()=>{$("#newGroupL").hidden=gs.value!=="__new";if(gs.value==="__new")$("#newGroupL input").focus()};
+  $("#slF").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);let gid=String(fd.get("groupId")||"");
+    if(gid==="__new"){const nm=String(fd.get("newGroup")||"").trim();if(!nm){toast("Skriv namnet på den nya gruppen");return}const gref=db.collection("groups").doc();if(!await w(()=>gref.set({name:nm,color:GCOL[S.groups.length%GCOL.length]})))return;gid=gref.id}
+    const gObj=S.groups.find(g=>g.id===gid);
+    const d={groupId:gid,group:gObj?gObj.name:(gid?"":gName(sl)||""),weekday:+fd.get("weekday"),hall:String(fd.get("hall")).trim(),start:fd.get("start"),end:fd.get("end"),from:fd.get("from"),to:fd.get("to"),coaches:fd.getAll("co")};
     const ref=sl.id?db.collection("trainslots").doc(sl.id):db.collection("trainslots").doc();if(await w(()=>ref.set(d),"Sparat"))dlg.close()};
   const del=$("#delSl");if(del)del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent="Klicka igen – passet tas bort helt";return}
     w(async()=>{for(const x of S.trainex.filter(x=>x.slot===sl.id))await db.collection("trainex").doc(x.id).delete();await db.collection("trainslots").doc(sl.id).delete()},"Passet togs bort").then(ok=>ok&&dlg.close())}}
 function absentForm(slotId,d){const sl=S.trainslots.find(x=>x.id===slotId);if(!sl||!S.meCoach)return;
-  open(`<h2>Jag kan inte</h2><p style="margin:0"><b>${esc(sl.group||"Träning")}</b> · ${esc(longDay(d))} ${esc(sl.start||"")}${sl.hall?" · "+esc(sl.hall):""}</p>
+  open(`<h2>Jag kan inte</h2><p style="margin:0"><b>${esc(gName(sl)||"Träning")}</b> · ${esc(longDay(d))} ${esc(sl.start||"")}${sl.hall?" · "+esc(sl.hall):""}</p>
   <form id="abF" class="f"><label class="w">Anledning<select name="reason"><option>Sjuk</option><option>Resa</option><option>Tävling</option><option>Annat</option></select></label>
   <label class="w">Meddelande (valfritt)<input name="msg" placeholder="t.ex. Övningarna ligger i pärmen"></label>
   <p class="note w" style="margin:0">Passet markeras som "Behöver ersättare", och alla coacher ser det direkt i appen.</p>
@@ -535,8 +562,8 @@ function absentForm(slotId,d){const sl=S.trainslots.find(x=>x.id===slotId);if(!s
   $("#abF").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),id=slotId+"__"+d+"__"+myId();
     const reason=String(fd.get("reason")),msg=String(fd.get("msg")||"").trim();
     if(await w(()=>db.collection("trainex").doc(id).set({slot:slotId,date:d,absent:myId(),reason,msg,subCoach:"",cancelled:false,by:S.myEmail,at:new Date().toISOString()}),"Ersättare efterfrågas")){
-      const body=`Hej!\n\nJag kan inte hålla i ${sl.group||"träningen"} ${longDay(d)} kl ${sl.start||""}${sl.hall?" i "+sl.hall:""} (${reason.toLowerCase()}).${msg?"\n"+msg:""}\n\nKan du ta passet? Tryck "Jag tar den" under Träningar i coachappen.\n\n${S.meCoach.name}`;
-      $("#dlgBody").innerHTML=`<h2>Klart!</h2><p style="margin:0">Passet visas nu som <b>Behöver ersättare</b> för alla coacher.</p><p class="note" style="margin:0">Vill du också skicka ett mail till alla?</p><div class="row" style="justify-content:flex-start">${mailTo(S.coaches.filter(c=>c.id!==myId()),"Ersättare sökes: "+(sl.group||"träning")+" "+fmtDay(d)+" "+(sl.start||""),body,"Maila alla coacher")}</div><div class="row"><button class="btn" data-close>Stäng</button></div>`}}}
+      const body=`Hej!\n\nJag kan inte hålla i ${gName(sl)||"träningen"} ${longDay(d)} kl ${sl.start||""}${sl.hall?" i "+sl.hall:""} (${reason.toLowerCase()}).${msg?"\n"+msg:""}\n\nKan du ta passet? Tryck "Jag tar den" under Träningar i coachappen.\n\n${S.meCoach.name}`;
+      $("#dlgBody").innerHTML=`<h2>Klart!</h2><p style="margin:0">Passet visas nu som <b>Behöver ersättare</b> för alla coacher.</p><p class="note" style="margin:0">Vill du också skicka ett mail till alla?</p><div class="row" style="justify-content:flex-start">${mailTo(S.coaches.filter(c=>c.id!==myId()),"Ersättare sökes: "+(gName(sl)||"träning")+" "+fmtDay(d)+" "+(sl.start||""),body,"Maila alla coacher")}</div><div class="row"><button class="btn" data-close>Stäng</button></div>`}}}
 async function trainAction(d,b){
   if(d.absent){const [s,dt]=d.absent.split("|");return absentForm(s,dt)}
   if(d.unabsent){const x=S.trainex.find(y=>y.id===d.unabsent);if(!b.dataset.sure){b.dataset.sure=1;b.textContent=x&&x.subCoach?"Ersättaren avbokas – klicka igen":"Klicka igen";return}return w(()=>db.collection("trainex").doc(d.unabsent).delete(),"Du står som ordinarie igen")}
@@ -550,7 +577,7 @@ async function trainAction(d,b){
 function myUpcoming(c){
   const vis=S.svsign.filter(x=>x.coach===c.id).map(x=>({x,v:S.schoolvisits.find(v=>v.id===x.visit)})).filter(o=>o.v&&o.v.date>=today).sort((a,b)=>a.v.date.localeCompare(b.v.date));
   const ses=[];for(let i=0;i<14;i++){const d=addDays(today,i);for(const s of sessionsOn(d)){if(s.cancel)continue;const ord=s.ord.includes(c.id)&&!s.absIds.includes(c.id),sub=s.abs.some(x=>x.subCoach===c.id);if(ord||sub)ses.push({s,sub})}}
-  return `<h2 style="font-size:24px;margin:24px 0 8px">Träningar närmaste 2 veckorna</h2>${ses.length?`<div class="mini">${ses.map(({s,sub})=>`<div><b>${esc(DSH[wdIdx(s.d)])} ${esc(fmtDay(s.d))}</b> ${esc(s.sl.start||"")} · ${esc(s.sl.group||"Träning")}${s.sl.hall?" · "+esc(s.sl.hall):""}${sub?` <span class="stag" style="--sc:var(--ja)">ersättare</span>`:""}</div>`).join("")}</div>`:`<p class="note">Inga träningspass.</p>`}
+  return `<h2 style="font-size:24px;margin:24px 0 8px">Träningar närmaste 2 veckorna</h2>${ses.length?`<div class="mini">${ses.map(({s,sub})=>`<div><b>${esc(DSH[wdIdx(s.d)])} ${esc(fmtDay(s.d))}</b> ${esc(s.sl.start||"")} · ${esc(gName(s.sl)||"Träning")}${s.sl.hall?" · "+esc(s.sl.hall):""}${sub?` <span class="stag" style="--sc:var(--ja)">ersättare</span>`:""}</div>`).join("")}</div>`:`<p class="note">Inga träningspass.</p>`}
    <h2 style="font-size:24px;margin:24px 0 8px">Skolbesök</h2>${vis.length?`<div class="mini">${vis.map(({x,v})=>`<div><b>${esc(DSH[wdIdx(v.date)])} ${esc(fmtDay(v.date))}</b> ${esc(v.start||"")} · ${esc(v.school)}${x.status==="kanske"?` <span class="stag" style="--sc:var(--kanske)">kanske</span>`:""}</div>`).join("")}</div>`:`<p class="note">Inga skolbesök valda.</p>`}`}
 
 function render(){
@@ -656,7 +683,8 @@ $("#main").addEventListener("click",async e=>{const b=e.target.closest("button,h
   if(b.id==="expBtn")return exportData();
   if(d.role){const a=S.allowed.find(x=>x.id===d.role);return w(()=>db.collection("allowed").doc(d.role).update({role:a.role==="admin"?"coach":"admin"}),"Rollen ändrad")}
   if(d.unallow){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>db.collection("allowed").doc(d.unallow).delete(),"Borttagen")}
-  if(b.id==="addSv")return svForm();if(b.id==="addSlot")return slotForm();
+  if(b.id==="addSv")return svForm();if(b.id==="addSlot")return slotForm();if(b.id==="manGroups")return groupsDialog();
+  if("gf" in d){S.groupF=d.gf;return render()}
   if(d.sv)return svDetail(d.sv);if(d.svm){const m=pd((S.svMonth||today.slice(0,7))+"-01");m.setMonth(m.getMonth()+ +d.svm);S.svMonth=ymd(m).slice(0,7);S.svDay="";return render()}
   if(d.svreset){S.svMonth="";S.svDay="";return render()}
   if("svday" in d){S.svDay=d.svday===S.svDay?"":d.svday;if(d.svday)S.svMonth=d.svday.slice(0,7);return render()}

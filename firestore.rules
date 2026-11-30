@@ -66,6 +66,12 @@ service cloud.firestore {
       allow delete: if isAllowed() && (isAdmin() || ownsCoach(resource.data.coach));
     }
 
+    // Träningsgrupper: alla läser, bara admin ändrar.
+    match /groups/{id} {
+      allow read: if isAllowed();
+      allow write: if isAdmin();
+    }
+
     // Ordinarie träningspass: alla läser, bara admin ändrar.
     match /trainslots/{id} {
       allow read: if isAllowed();
