@@ -82,7 +82,21 @@ main{max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .mine.kanske{background:color-mix(in srgb,var(--kanske) 20%,transparent);border-color:var(--kanske)}
 .anm{border-radius:10px;min-height:36px;font-size:14px;font-weight:600;border:0;background:color-mix(in srgb,var(--blue2) 12%,transparent);color:var(--blue2)}
 .gate h2{color:var(--ink)}.gate{max-width:560px;margin:20px auto}
-nav[hidden]{display:none}
+nav[hidden],#menuBtn[hidden]{display:none!important}
+#menuBtn{display:none}.navme{display:none}
+@media(max-width:760px){
+  header{padding-top:16px;padding-bottom:12px}header::before{display:none}header::after{top:14px;width:38px;height:38px}
+  header h1{font-size:28px}header p{font-size:14px}.top{padding-right:48px}.top .me{display:none}
+  #menuBtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:18px;font-weight:700;position:relative;z-index:1}
+  #menuBtn .mchev{margin-left:auto;transition:transform .2s}header.open #menuBtn .mchev{transform:rotate(180deg)}
+  .mi{display:grid;gap:4px;width:20px}.mi i{display:block;height:2px;background:#fff;border-radius:2px}
+  nav{display:none;flex-direction:column;gap:2px;margin-top:8px;background:rgba(255,255,255,.08);border-radius:12px;padding:6px;overflow:visible}
+  header.open nav:not([hidden]){display:flex}
+  nav a{border-radius:9px;padding:13px 14px;font-size:17px;opacity:.95}nav a.on{background:#fff;color:var(--blue)}
+  .navme{display:flex;gap:8px;border-top:1px solid rgba(255,255,255,.2);margin-top:6px;padding:10px 4px 4px}
+  .navme button{flex:1;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){#menuBtn .mchev{transition:none}}
 .empty{text-align:center;color:var(--mute);padding:40px 10px;background:var(--card);border:1px dashed var(--line);border-radius:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .coach{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}
@@ -202,7 +216,8 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
     <div><h1>Ängby SK Coach App</h1><p>Tävlingar, Träningar, Grupper</p></div>
     <button class="me" id="meBtn" hidden>Vem är du?</button><button class="me" id="outBtn" hidden style="margin-left:0">Logga ut</button>
   </div>
-  <nav id="nav"><a href="#tavlingar" data-v="tavlingar">Tävlingar</a><a href="#traningar" data-v="traningar">Träningar</a><a href="#skolbesok" data-v="skolbesok">Skolbesök</a><a href="#coacher" data-v="coacher">Coacher</a><a href="#profil" data-v="profil">Min profil</a><a href="#admin" data-v="admin" id="adminTab" hidden>Admin</a></nav>
+  <button type="button" id="menuBtn" aria-expanded="false" aria-controls="nav" hidden><span class="mi" aria-hidden="true"><i></i><i></i><i></i></span><span id="menuCur">Tävlingar</span><span class="mchev" aria-hidden="true">▾</span></button>
+  <nav id="nav"><a href="#tavlingar" data-v="tavlingar">Tävlingar</a><a href="#traningar" data-v="traningar">Träningar</a><a href="#skolbesok" data-v="skolbesok">Skolbesök</a><a href="#coacher" data-v="coacher">Coacher</a><a href="#profil" data-v="profil">Min profil</a><a href="#admin" data-v="admin" id="adminTab" hidden>Admin</a><div class="navme"><button type="button" id="meBtn2">Min koppling</button><button type="button" id="outBtn2">Logga ut</button></div></nav>
 </header>
 <main id="main"><div class="empty">Laddar…</div></main>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
@@ -269,7 +284,7 @@ const seenByUid=uid=>{const p=uid&&S.presence.find(x=>x.id===uid);return p?p.las
 const seenByEmail=em=>{const p=S.presence.find(x=>x.email===em);return p?p.lastSeen:""};
 function seenLine(c){if(!c.userId)return `<span class="seen off">Inte inloggad ännu</span>`;const t=seenText(seenByUid(c.userId));
   return `<span class="seen ${t==="Inloggad nu"?"now":""}">${esc(t||"Kopplad")}</span>`}
-function gate(html){$("#nav").hidden=true;$("#main").innerHTML=`<div class="empty gate" style="display:grid;gap:12px;justify-items:center">${html}</div>`}
+function gate(html){$("#nav").hidden=true;$("#menuBtn").hidden=true;$("#main").innerHTML=`<div class="empty gate" style="display:grid;gap:12px;justify-items:center">${html}</div>`}
 const LS="coacher-login-email";
 const lsGet=()=>{try{return localStorage.getItem(LS)||""}catch(e){return ""}},lsSet=v=>{try{v?localStorage.setItem(LS,v):localStorage.removeItem(LS)}catch(e){}};
 const backUrl=()=>({url:location.origin+location.pathname});
@@ -331,7 +346,7 @@ async function start(u){
     let ok=null;try{ok=await getDoc(doc(fs,"allowed",S.myEmail))}catch(e){ok=null}
     if(!ok||!ok.exists()){gate(`<h2 style="font-size:28px">Ingen behörighet</h2><p>Kontot <b>${esc(S.myEmail)}</b> har inte tillgång ännu. Be en administratör lägga till din mailadress.</p>`);return}
     S.role=ok.data().role||"coach";$("#meBtn").hidden=false;$("#adminTab").hidden=!isAdmin();
-    $("#nav").hidden=false;$("#main").innerHTML='<div class="empty">Laddar tävlingar…</div>';
+    $("#nav").hidden=false;$("#menuBtn").hidden=false;$("#main").innerHTML='<div class="empty">Laddar tävlingar…</div>';
     const timer=setTimeout(()=>{if(!S.loaded)gate('Det går inte att nå listan just nu. Försök igen om en stund.')},10000);
     const onErr=e=>{clearTimeout(timer);toast("Kunde inte läsa data ("+e.code+")")};
     const sub=(name,key)=>unsubs.push(db.collection(name).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;clearTimeout(timer);resolveMe();render()},onErr));
@@ -646,6 +661,7 @@ function myUpcoming(c){
 function render(){
   if(!S.loaded)return;
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.view));
+  {const cur=document.querySelector(`#nav a[data-v="${S.view}"]`);$("#menuCur").textContent=cur?cur.textContent:"Meny";$("#meBtn2").textContent=S.meCoach?S.meCoach.name:"Vem är du?"}
   const f=document.activeElement&&document.activeElement.id,pos=(f==="q"||f==="cq")?document.activeElement.selectionStart:null;
   $("#main").innerHTML=S.view==="admin"&&isAdmin()?adminView():S.view==="skolbesok"?svView():S.view==="traningar"?trainView():S.view==="coacher"?coachView():S.view==="profil"?profileView():listView();
   const s=$("#sort");if(s)s.value=S.sort;const sf=$("#statusF");if(sf)sf.value=S.statusF;const tf=$("#typeF");if(tf)tf.value=S.typeF;
@@ -730,6 +746,11 @@ function go(v){S.view=v;if(location.hash!=="#"+v)location.hash=v;else render()}
 function fromHash(){const h=location.hash.slice(1);S.view=["coacher","profil","admin","skolbesok","traningar"].includes(h)?h:"tavlingar";render()}
 window.addEventListener("hashchange",fromHash);
 $("#outBtn").onclick=()=>signOut(auth);
+const setMenu=o=>{document.querySelector("header").classList.toggle("open",o);$("#menuBtn").setAttribute("aria-expanded",o)};
+$("#menuBtn").onclick=()=>setMenu(!document.querySelector("header").classList.contains("open"));
+$("#nav").addEventListener("click",e=>{if(e.target.closest("a"))setMenu(false)});
+$("#outBtn2").onclick=()=>{setMenu(false);signOut(auth)};$("#meBtn2").onclick=()=>{setMenu(false);$("#meBtn").click()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")setMenu(false)});
 $("#meBtn").onclick=()=>{if(S.meCoach){S.profileId=S.meCoach.id;go("profil")}else pickMe()};
 dlg.addEventListener("close",()=>document.body.appendChild($("#toast")));
 dlg.addEventListener("click",e=>{if(e.target===dlg||e.target.closest("[data-close]"))dlg.close()});
