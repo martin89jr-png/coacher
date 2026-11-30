@@ -174,6 +174,8 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 @media(max-width:900px){.wkwide{display:none}.wknarrow{display:block}}
 .sess{border-left-color:var(--tc)}.dlg>.sess{margin:0}
 .psec{font-size:24px;margin:26px 0 10px}
+.pdays{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.pday{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px;align-content:start}.pday>b{font:700 18px "Barlow Condensed",Barlow,system-ui,sans-serif}
+.pslot{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border-left:5px solid var(--gc);background:color-mix(in srgb,var(--gc) 12%,var(--card));border-radius:8px;padding:6px 8px;font-size:14px}.pslot .pt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.pslot small{color:var(--mute);font-size:13px}
 .pgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .pg{display:grid;gap:3px;border-left:6px solid var(--gc);background:color-mix(in srgb,var(--gc) 12%,var(--card));border-radius:12px;padding:10px 12px}.pg b{font-size:17px}.pg span{font-size:14px;color:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
@@ -620,9 +622,8 @@ async function trainAction(d,b){
 /* ---------- min profil: kommande pass & besök ---------- */
 function myGroups(c,isMe){
   const act=S.trainslots.filter(sl=>(sl.coaches||[]).includes(c.id)&&(!sl.to||sl.to>=today));
-  const by={};act.forEach(sl=>{const k=sl.groupId||("_"+gName(sl));(by[k]=by[k]||{sl,list:[]}).list.push(sl)});
-  const gs=Object.values(by).sort((a,b)=>gName(a.sl).localeCompare(gName(b.sl),"sv"));
-  return `<h2 class="psec" style="margin-top:0">${isMe?"Mina träningsgrupper":"Träningsgrupper"}</h2>${gs.length?`<div class="pgroups">${gs.map(({sl,list})=>`<div class="pg" style="--gc:${esc(gColor(sl))}"><b>${esc(gName(sl)||"Träning")}</b>${list.sort((a,b)=>(+a.weekday-+b.weekday)||(a.start||"").localeCompare(b.start||"")).map(x=>`<span>${esc(DAYS[(+x.weekday||1)-1])} ${esc(x.start||"")}${x.end?"–"+esc(x.end):""}${x.hall?" · "+esc(x.hall):""}</span>`).join("")}</div>`).join("")}</div>`:`<p class="note">${isMe?"Du är inte ordinarie coach i någon grupp ännu.":"Inte ordinarie coach i någon grupp."}</p>`}`}
+  const days=[1,2,3,4,5,6,7].map(wd=>({wd,list:act.filter(sl=>+sl.weekday===wd).sort((a,b)=>(a.start||"").localeCompare(b.start||""))})).filter(x=>x.list.length);
+  return `<h2 class="psec" style="margin-top:0">${isMe?"Mina träningsgrupper":"Träningsgrupper"}</h2>${days.length?`<div class="pdays">${days.map(({wd,list})=>`<div class="pday"><b>${DAYS[wd-1]}</b>${list.map(sl=>`<div class="pslot" style="--gc:${esc(gColor(sl))}"><span class="pt">${esc(sl.start||"")}${sl.end?"–"+esc(sl.end):""}</span><span><b>${esc(gName(sl)||"Träning")}</b>${sl.hall?`<br><small>${esc(sl.hall)}</small>`:""}</span></div>`).join("")}</div>`).join("")}</div>`:`<p class="note">${isMe?"Du är inte ordinarie coach i någon grupp ännu.":"Inte ordinarie coach i någon grupp."}</p>`}`}
 function myVisits(c,isMe){
   const vis=S.svsign.filter(x=>x.coach===c.id&&x.status!=="nej").map(x=>({x,v:S.schoolvisits.find(v=>v.id===x.visit)})).filter(o=>o.v&&o.v.date>=today).sort((a,b)=>(a.v.date+a.v.start).localeCompare(b.v.date+b.v.start));
   return `<h2 class="psec">${isMe?"Mina skolbesök":"Skolbesök"}</h2>${vis.length?`<div class="list">${vis.map(({v})=>svCard(v)).join("")}</div>`:`<p class="note">${isMe?"Inga skolbesök valda. Gå till Skolbesök och tryck \"+ Svara\".":"Inga skolbesök valda."}</p>`}`}
