@@ -173,6 +173,9 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 .wknarrow{display:none}
 @media(max-width:900px){.wkwide{display:none}.wknarrow{display:block}}
 .sess{border-left-color:var(--tc)}.dlg>.sess{margin:0}
+.psec{font-size:24px;margin:26px 0 10px}
+.pgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pg{display:grid;gap:3px;border-left:6px solid var(--gc);background:color-mix(in srgb,var(--gc) 12%,var(--card));border-radius:12px;padding:10px 12px}.pg b{font-size:17px}.pg span{font-size:14px;color:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
 .legend span{display:inline-flex;gap:5px;align-items:center}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile{grid-template-columns:1fr}.pcard{position:static}}
@@ -405,8 +408,8 @@ function profileView(){
   return `<div class="profile"><aside class="pcard" style="--cc:${esc(c.color)}"><div class="av">${esc(initials(c.name))}</div><div><h2>${esc(c.name)}</h2><div class="note">Coach${isMe?" · det här är du":""}</div><div class="note">${seenLine(c)}</div></div>${(isMe?contact(c):contactToggle(c))||(isMe?`<p class="note" style="margin:0">Lägg till mail och telefon under Redigera så kan andra nå dig.</p>`:"")}
    <div class="stats" style="grid-template-columns:1fr 1fr;margin:0"><div class="stat"><b style="color:var(--ja)">${up.filter(x=>x.a.status==="ja").length}</b><span>klara</span></div><div class="stat"><b style="color:var(--kanske)">${up.filter(x=>x.a.status==="kanske").length}</b><span>kanske</span></div><div class="stat"><b>${days}</b><span>tävlingsdagar</span></div><div class="stat"><b>${past}</b><span>passerade</span></div></div>
    <div class="row" style="justify-content:flex-start">${isMe||(c.userId&&!isAdmin())?"":`<button class="btn small" data-claim="${esc(c.id)}">Det här är jag</button>`}${isAdmin()||isMe?`<button class="btn small ghost" data-editcoach="${esc(c.id)}">Redigera</button>`:""}${isAdmin()&&c.userId&&!isMe?`<button class="btn small ghost" data-unlink="${esc(c.id)}">Lossa koppling</button>`:""}${S.meCoach&&!isMe?`<button class="btn small ghost" data-prof="${esc(S.meCoach.id)}">Till min profil</button>`:""}</div></aside>
-   <section><h2 style="font-size:28px;margin-bottom:10px">${isMe?"Mina tävlingar":"Tävlingar för "+esc(c.name)}</h2>
-   ${up.length?`<div class="list">${up.map(x=>card(x.comp)).join("")}</div>`:`<div class="empty">Inga kommande tävlingar valda. Gå till Tävlingar och tryck "+ Jag kan jobba".</div>`}${myUpcoming(c)}</section></div>`;
+   <section>${myGroups(c,isMe)}${myVisits(c,isMe)}${myUpcoming(c)}<h2 class="psec">${isMe?"Mina tävlingar":"Tävlingar för "+esc(c.name)}</h2>
+   ${up.length?`<div class="list">${up.map(x=>card(x.comp)).join("")}</div>`:`<div class="empty">Inga kommande tävlingar valda. Gå till Tävlingar och tryck "+ Svara".</div>`}</section></div>`;
 }
 function adminView(){
   const list=S.allowed.slice().sort((a,b)=>a.id.localeCompare(b.id));
@@ -615,12 +618,17 @@ async function trainAction(d,b){
   if(d.editslot)return slotForm(S.trainslots.find(x=>x.id===d.editslot));
 }
 /* ---------- min profil: kommande pass & besök ---------- */
+function myGroups(c,isMe){
+  const act=S.trainslots.filter(sl=>(sl.coaches||[]).includes(c.id)&&(!sl.to||sl.to>=today));
+  const by={};act.forEach(sl=>{const k=sl.groupId||("_"+gName(sl));(by[k]=by[k]||{sl,list:[]}).list.push(sl)});
+  const gs=Object.values(by).sort((a,b)=>gName(a.sl).localeCompare(gName(b.sl),"sv"));
+  return `<h2 class="psec" style="margin-top:0">${isMe?"Mina träningsgrupper":"Träningsgrupper"}</h2>${gs.length?`<div class="pgroups">${gs.map(({sl,list})=>`<div class="pg" style="--gc:${esc(gColor(sl))}"><b>${esc(gName(sl)||"Träning")}</b>${list.sort((a,b)=>(+a.weekday-+b.weekday)||(a.start||"").localeCompare(b.start||"")).map(x=>`<span>${esc(DAYS[(+x.weekday||1)-1])} ${esc(x.start||"")}${x.end?"–"+esc(x.end):""}${x.hall?" · "+esc(x.hall):""}</span>`).join("")}</div>`).join("")}</div>`:`<p class="note">${isMe?"Du är inte ordinarie coach i någon grupp ännu.":"Inte ordinarie coach i någon grupp."}</p>`}`}
+function myVisits(c,isMe){
+  const vis=S.svsign.filter(x=>x.coach===c.id&&x.status!=="nej").map(x=>({x,v:S.schoolvisits.find(v=>v.id===x.visit)})).filter(o=>o.v&&o.v.date>=today).sort((a,b)=>(a.v.date+a.v.start).localeCompare(b.v.date+b.v.start));
+  return `<h2 class="psec">${isMe?"Mina skolbesök":"Skolbesök"}</h2>${vis.length?`<div class="list">${vis.map(({v})=>svCard(v)).join("")}</div>`:`<p class="note">${isMe?"Inga skolbesök valda. Gå till Skolbesök och tryck \"+ Svara\".":"Inga skolbesök valda."}</p>`}`}
 function myUpcoming(c){
-  const vis=S.svsign.filter(x=>x.coach===c.id).map(x=>({x,v:S.schoolvisits.find(v=>v.id===x.visit)})).filter(o=>o.v&&o.v.date>=today).sort((a,b)=>a.v.date.localeCompare(b.v.date));
-  const ses=[];for(let i=0;i<14;i++){const d=addDays(today,i);for(const s of sessionsOn(d)){if(s.cancel)continue;const ord=s.ord.includes(c.id)&&!s.absIds.includes(c.id),sub=s.abs.some(x=>x.subCoach===c.id);if(ord||sub)ses.push({s,sub})}}
-  return `<h2 style="font-size:24px;margin:24px 0 8px">Träningar närmaste 2 veckorna</h2>${ses.length?`<div class="mini">${ses.map(({s,sub})=>`<div><b>${esc(DSH[wdIdx(s.d)])} ${esc(fmtDay(s.d))}</b> ${esc(s.sl.start||"")} · ${esc(gName(s.sl)||"Träning")}${s.sl.hall?" · "+esc(s.sl.hall):""}${sub?` <span class="stag" style="--sc:var(--ja)">ersättare</span>`:""}</div>`).join("")}</div>`:`<p class="note">Inga träningspass.</p>`}
-   <h2 style="font-size:24px;margin:24px 0 8px">Skolbesök</h2>${vis.length?`<div class="mini">${vis.map(({x,v})=>`<div><b>${esc(DSH[wdIdx(v.date)])} ${esc(fmtDay(v.date))}</b> ${esc(v.start||"")} · ${esc(v.school)}${x.status==="kanske"?` <span class="stag" style="--sc:var(--kanske)">kanske</span>`:""}</div>`).join("")}</div>`:`<p class="note">Inga skolbesök valda.</p>`}`}
-
+  const ses=[];for(let i=0;i<14;i++){const d=addDays(today,i);for(const s of sessionsOn(d)){if(s.cancel)continue;const ord=s.ord.includes(c.id)&&!s.absIds.includes(c.id),sub=s.abs.some(x=>x.subCoach===c.id),away=s.absIds.includes(c.id);if(ord||sub||away)ses.push({s,sub,away})}}
+  return `<h2 class="psec">Träningar närmaste 2 veckorna</h2>${ses.length?`<div class="mini">${ses.map(({s,sub,away})=>`<div style="border-left:5px solid ${esc(gColor(s.sl))}"><b>${esc(DSH[wdIdx(s.d)])} ${esc(fmtDay(s.d))}</b> ${esc(s.sl.start||"")} · ${esc(gName(s.sl)||"Träning")}${s.sl.hall?" · "+esc(s.sl.hall):""}${sub?` <span class="stag" style="--sc:var(--ja)">ersättare</span>`:""}${away?` <span class="stag" style="--sc:#d6336c">frånvarande</span>`:""}</div>`).join("")}</div>`:`<p class="note">Inga träningspass.</p>`}`}
 function render(){
   if(!S.loaded)return;
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.view));
