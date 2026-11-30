@@ -290,7 +290,7 @@ function profileView(){
   const days=up.filter(x=>x.a.status==="ja").reduce((s,x)=>s+Math.round((new Date((x.comp.end||x.comp.start)+"T12:00")-new Date(x.comp.start+"T12:00"))/864e5)+1,0);
   return `<div class="profile"><aside class="pcard" style="--cc:${esc(c.color)}"><div class="av">${esc(initials(c.name))}</div><div><h2>${esc(c.name)}</h2><div class="note">Coach${isMe?" · det här är du":""}</div></div>${contact(c)||(isMe?`<p class="note" style="margin:0">Lägg till mail och telefon under Redigera så kan andra nå dig.</p>`:"")}
    <div class="stats" style="grid-template-columns:1fr 1fr;margin:0"><div class="stat"><b style="color:var(--ja)">${up.filter(x=>x.a.status==="ja").length}</b><span>klara</span></div><div class="stat"><b style="color:var(--kanske)">${up.filter(x=>x.a.status==="kanske").length}</b><span>kanske</span></div><div class="stat"><b>${days}</b><span>tävlingsdagar</span></div><div class="stat"><b>${past}</b><span>passerade</span></div></div>
-   <div class="row" style="justify-content:flex-start">${isMe||(c.userId&&!isAdmin())?"":`<button class="btn small" data-claim="${esc(c.id)}">Det här är jag</button>`}${isAdmin()||isMe?`<button class="btn small ghost" data-editcoach="${esc(c.id)}">Redigera</button>`:""}${S.meCoach&&!isMe?`<button class="btn small ghost" data-prof="${esc(S.meCoach.id)}">Till min profil</button>`:""}</div></aside>
+   <div class="row" style="justify-content:flex-start">${isMe||(c.userId&&!isAdmin())?"":`<button class="btn small" data-claim="${esc(c.id)}">Det här är jag</button>`}${isAdmin()||isMe?`<button class="btn small ghost" data-editcoach="${esc(c.id)}">Redigera</button>`:""}${isAdmin()&&c.userId&&!isMe?`<button class="btn small ghost" data-unlink="${esc(c.id)}">Lossa koppling</button>`:""}${S.meCoach&&!isMe?`<button class="btn small ghost" data-prof="${esc(S.meCoach.id)}">Till min profil</button>`:""}</div></aside>
    <section><h2 style="font-size:28px;margin-bottom:10px">${isMe?"Mina tävlingar":"Tävlingar för "+esc(c.name)}</h2>
    ${up.length?`<div class="list">${up.map(x=>card(x.comp)).join("")}</div>`:`<div class="empty">Inga kommande tävlingar valda. Gå till Tävlingar och tryck "+ Jag kan jobba".</div>`}</section></div>`;
 }
@@ -421,6 +421,7 @@ $("#main").addEventListener("click",async e=>{const b=e.target.closest("button,h
   if(d.open)return compDetail(d.open);if(d.anm)return anmDialog(d.anm);
   if("cf" in d){S.coachF=d.cf;return render()}if(d.cf2){S.coachF=d.cf2;return go("tavlingar")}
   if(d.prof){S.profileId=d.prof;return go("profil")}if(d.claim)return claim(d.claim);if(d.editcoach)return coachForm(coachById(d.editcoach));
+  if(d.unlink){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>db.collection("coaches").doc(d.unlink).update({userId:""}),"Kopplingen är borttagen")}
   if(d.mine){if(!S.meCoach)return pickMe();const cur=myStatus(d.mine),nx=cur===""?"ja":cur==="ja"?"kanske":"";b.disabled=true;await setAssign(d.mine,S.meCoach.id,nx);b.disabled=false;toast(nx==="ja"?"Du är anmäld som coach":nx==="kanske"?"Markerad som kanske":"Borttagen")}
 });
 $("#dlgBody").addEventListener("click",e=>{const b=e.target.closest("[data-claim]");if(b)claim(b.dataset.claim)});
