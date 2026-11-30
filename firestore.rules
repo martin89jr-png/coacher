@@ -61,7 +61,7 @@ service cloud.firestore {
       allow read: if isAllowed();
       allow create, update: if isAllowed() &&
         signId == request.resource.data.visit + '__' + request.resource.data.coach &&
-        request.resource.data.status in ['ja', 'kanske'] &&
+        request.resource.data.status in ['ja', 'kanske', 'nej'] &&
         (isAdmin() || ownsCoach(request.resource.data.coach));
       allow delete: if isAllowed() && (isAdmin() || ownsCoach(resource.data.coach));
     }
@@ -114,7 +114,7 @@ service cloud.firestore {
       allow read: if isAllowed();
       allow create, update: if isAllowed() &&
         assignId == request.resource.data.comp + '__' + request.resource.data.coach &&
-        request.resource.data.status in ['ja', 'kanske'] &&
+        request.resource.data.status in ['ja', 'kanske', 'nej'] &&
         (isAdmin() || ownsCoach(request.resource.data.coach));
       allow delete: if isAllowed() && (isAdmin() || ownsCoach(resource.data.coach));
     }
