@@ -155,6 +155,24 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 .f label.chip{display:inline-flex;font-weight:500;font-size:15px}.chip input[type=checkbox]{min-height:0;padding:0;width:18px;height:18px;margin:0;accent-color:var(--blue2)}
 .grow{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.grow input[name=name]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:16px;min-height:40px}.grow input[type=color]{width:40px;height:40px;border:0;padding:0;background:none}#gNew{grid-template-columns:44px minmax(0,1fr) auto;border:0}
 @media(max-width:600px){.grow{grid-template-columns:44px minmax(0,1fr) auto}.grow .note{display:none}.grow [data-gdel]{grid-column:2/-1;justify-self:start}}
+.wkgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:start}
+.wkcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:6px;min-height:120px;align-content:start}
+.wkcol.tday{box-shadow:inset 0 0 0 2px var(--ball)}
+.wkh{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 6px;border-bottom:1px solid var(--line)}.wkh b{font:700 17px "Barlow Condensed",Barlow,system-ui,sans-serif}.wkh span{font-size:13px;color:var(--mute)}
+.wkcol.tday .wkh b{color:var(--ball)}.wkempty{color:var(--mute);text-align:center;padding:10px 0}
+.csess{width:100%;display:grid;gap:2px;text-align:left;border:0;border-left:5px solid var(--gc);border-radius:10px;padding:7px 8px;background:color-mix(in srgb,var(--gc) 13%,var(--card));color:var(--ink);font-size:13px;line-height:1.25}
+.csess:hover{background:color-mix(in srgb,var(--gc) 22%,var(--card))}.csess.me{box-shadow:inset 0 0 0 2px var(--gc)}
+.csess.cancelled{opacity:.5}.csess.cancelled .cg{text-decoration:line-through}
+.ct{font-weight:700;font-variant-numeric:tabular-nums}.cg{font-size:14px;overflow-wrap:anywhere}.ch{color:var(--mute);font-size:12px}
+.cc{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.cc i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--cc);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}.cc em{font-size:12px;color:var(--mute)}
+.csess .stag{font-size:11px;padding:1px 6px;justify-self:start;margin-top:3px}
+.dstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dbtn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 2px;display:grid;justify-items:center;gap:2px;min-height:64px}
+.dbtn span{font-size:12px;color:var(--mute)}.dbtn b{font-size:18px}.dbtn i{display:flex;gap:2px;height:6px}.dbtn u{width:6px;height:6px;border-radius:50%;display:block}
+.dbtn.on{background:var(--blue2);border-color:var(--blue2)}.dbtn.on span,.dbtn.on b{color:#fff}.dbtn.tday:not(.on){box-shadow:inset 0 0 0 2px var(--ball)}
+.wknarrow{display:none}
+@media(max-width:900px){.wkwide{display:none}.wknarrow{display:block}}
+.sess{border-left-color:var(--tc)}.dlg>.sess{margin:0}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
 .legend span{display:inline-flex;gap:5px;align-items:center}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile{grid-template-columns:1fr}.pcard{position:static}}
@@ -183,7 +201,7 @@ const TYPES={"Mästerskap":"#d6336c","Sweden Tour Pro":"#0b8a9e","Sweden Tour St
 const COLORS=["#1747a6","#e8590c","#2f9e44","#c2255c","#7048e8","#0b8a9e","#b08800","#5c940d","#d9480f","#495057","#1098ad","#ae3ec9"];
 const MON=["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
 const ST={ja:"Bemannad",kanske:"Preliminär","":"Ingen coach"};
-const S={role:"",allowed:[],presence:[],schoolvisits:[],svsign:[],trainslots:[],trainex:[],groups:[],groupF:"",svMonth:"",svDay:"",week:"",comps:[],coaches:[],assign:[],view:"tavlingar",q:"",sort:"datum",coachF:"",typeF:"",statusF:"all",showPast:false,myId:null,meCoach:null,profileId:null,canWrite:true,loaded:false};
+const S={role:"",allowed:[],presence:[],schoolvisits:[],svsign:[],trainslots:[],trainex:[],groups:[],groupF:"",day:"",svMonth:"",svDay:"",week:"",comps:[],coaches:[],assign:[],view:"tavlingar",q:"",sort:"datum",coachF:"",typeF:"",statusF:"all",showPast:false,myId:null,meCoach:null,profileId:null,canWrite:true,loaded:false};
 let db=null,fs=null,auth=null,unsubs=[];
 const mkDb=()=>({collection:name=>({onSnapshot:(f,e)=>onSnapshot(collection(fs,name),f,e),
   doc:id=>{const r=id?doc(fs,name,id):doc(collection(fs,name));return{id:r.id,set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r)}}})});
@@ -535,15 +553,27 @@ function sessionCard(s){const me=myId(),sl=s.sl,isOrd=s.ord.includes(me),myAbs=s
   return `<article class="sess ${s.cancel?"cancelled":""}" style="--tc:${esc(gColor(sl))}"><div class="stime"><b>${esc(sl.start||"")}</b><span>${esc(sl.end||"")}</span></div>
    <div><h3>${esc(gName(sl)||"Träning")}</h3><div class="meta">${sl.hall?`<span>${esc(sl.hall)}</span>`:""}${st[0]?`<span class="stag" style="--sc:${st[1]}">${st[0]}</span>`:""}</div>
    <div class="tokens">${people||`<span class="note">Ingen ordinarie coach</span>`}</div>${btns?`<div class="row" style="justify-content:flex-start;margin-top:8px">${btns}</div>`:""}</div></article>`}
+function compactSess(s){const sl=s.sl,st=s.cancel?["Inställd","var(--none)"]:s.open.length?["Ersättare sökes","#d6336c"]:s.abs.length?["Ersättare klar","var(--ja)"]:null;
+  const ppl=[...s.ord.filter(id=>!s.absIds.includes(id)),...s.abs.filter(x=>x.subCoach).map(x=>x.subCoach)].map(id=>coachById(id)).filter(Boolean);
+  const mine=S.meCoach&&ppl.some(c=>c.id===myId());
+  return `<button type="button" class="csess ${s.cancel?"cancelled":""} ${mine?"me":""}" style="--gc:${esc(gColor(sl))}" data-sess="${esc(sl.id)}|${s.d}">
+   <span class="ct">${esc(sl.start||"")}${sl.end?"–"+esc(sl.end):""}</span><b class="cg">${esc(gName(sl)||"Träning")}</b>${sl.hall?`<span class="ch">${esc(sl.hall)}</span>`:""}
+   <span class="cc">${ppl.map(c=>`<i style="--cc:${esc(c.color||"#1747a6")}" title="${esc(c.name)}">${esc(initials(c.name))}</i>`).join("")||`<em>Ingen coach</em>`}</span>${st?`<span class="stag" style="--sc:${st[1]}">${st[0]}</span>`:""}</button>`}
+function sessDialog(key){const [sid,d]=key.split("|");const s=sessionsOn(d).find(x=>x.sl.id===sid);if(!s)return;
+  open(`<p class="note" style="margin:0">${esc(longDay(d))}</p>${sessionCard(s)}<div class="row"><button class="btn" data-close>Stäng</button></div>`)}
 function trainView(){
-  const ws=S.week||mondayOf(today),we=addDays(ws,6),reqs=openRequests();
-  const gf=S.groupF||"";let days="";for(let i=0;i<7;i++){const d=addDays(ws,i),ss=sessionsOn(d).filter(x=>!gf||(x.sl.groupId||"")===gf);if(!ss.length)continue;
-    days+=`<h2 class="month ${d===today?"tday":""}">${esc(longDay(d))}${d===today?" · idag":""}</h2><div class="list">${ss.map(sessionCard).join("")}</div>`}
+  const ws=S.week||mondayOf(today),we=addDays(ws,6),reqs=openRequests(),gf=S.groupF||"";
+  const week=[];for(let i=0;i<7;i++){const d=addDays(ws,i);week.push({d,ss:sessionsOn(d).filter(x=>!gf||(x.sl.groupId||"")===gf)})}
+  if(!S.day||S.day<ws||S.day>we){const t=week.find(x=>x.d===today);S.day=t?today:(week.find(x=>x.ss.length)||week[0]).d}
+  const sel=week.find(x=>x.d===S.day)||week[0];const any=week.some(x=>x.ss.length);
+  const grid=`<div class="wkgrid">${week.map(({d,ss})=>`<div class="wkcol ${d===today?"tday":""}"><div class="wkh"><b>${DSH[wdIdx(d)]}</b><span>${pd(d).getDate()}/${pd(d).getMonth()+1}</span></div>${ss.map(compactSess).join("")||`<span class="wkempty">–</span>`}</div>`).join("")}</div>`;
+  const strip=`<div class="dstrip">${week.map(({d,ss})=>`<button type="button" class="dbtn ${d===S.day?"on":""} ${d===today?"tday":""}" data-day="${d}"><span>${DSH[wdIdx(d)]}</span><b>${pd(d).getDate()}</b><i>${ss.slice(0,4).map(x=>`<u style="background:${esc(gColor(x.sl))}"></u>`).join("")}</i></button>`).join("")}</div>
+    <h2 class="month ${sel.d===today?"tday":""}" style="margin-top:14px">${esc(longDay(sel.d))}${sel.d===today?" · idag":""}</h2>${sel.ss.length?`<div class="list">${sel.ss.map(sessionCard).join("")}</div>`:`<div class="empty">Inga träningar den här dagen.</div>`}`;
   return `<div class="bar"><h2 style="font-size:30px;flex:1">Träningar</h2>${isAdmin()?`<button class="btn ghost" id="manGroups">Grupper</button><button class="btn" id="addSlot">+ Nytt träningspass</button>`:""}</div>
   ${S.groups.length>1?`<div class="chips"><button class="chip ${gf?"":"on"}" data-gf="">Alla grupper</button>${sortedGroups().map(g=>`<button class="chip ${gf===g.id?"on":""}" data-gf="${esc(g.id)}"><span class="dot" style="background:${esc(g.color||"#1747a6")}"></span>${esc(g.name)}</button>`).join("")}</div>`:""}
   ${reqs.length?`<div class="help"><h3>Behöver ersättare (${reqs.length})</h3>${reqs.map(r=>`<div class="hrow"><div><b>${esc(gName(r.sl)||"Träning")}</b> · ${esc(DSH[wdIdx(r.d)])} ${esc(fmtDay(r.d))} ${esc(r.sl.start||"")}${r.sl.hall?" · "+esc(r.sl.hall):""}<div class="note">${esc((coachById(r.x.absent)||{}).name||"Någon")} kan inte${r.x.reason?" ("+esc(r.x.reason)+")":""}</div></div>${S.meCoach&&r.x.absent!==myId()?`<button class="btn small" data-takesub="${esc(r.x.id)}">Jag tar den</button>`:`<span class="note">Väntar på ersättare</span>`}</div>`).join("")}</div>`:""}
-  <div class="calnav" style="margin:6px 0 4px"><button class="btn small ghost" data-wk="-7" aria-label="Föregående vecka">‹</button><b>Vecka ${weekNo(ws)} · ${esc(fmtDay(ws))} – ${esc(fmtDay(we))}</b><button class="btn small ghost" data-wk="7" aria-label="Nästa vecka">›</button>${ws!==mondayOf(today)?`<button class="linkb" data-wk="0">Denna vecka</button>`:""}</div>
-  ${days||`<div class="empty">${S.trainslots.length?"Inga träningar den här veckan.":isAdmin()?"Inga träningspass inlagda ännu. Lägg till klubbens ordinarie pass med \"+ Nytt träningspass\".":"Inga träningspass inlagda ännu."}</div>`}`}
+  <div class="calnav" style="margin:6px 0 10px"><button class="btn small ghost" data-wk="-7" aria-label="Föregående vecka">‹</button><b>Vecka ${weekNo(ws)} · ${esc(fmtDay(ws))} – ${esc(fmtDay(we))}</b><button class="btn small ghost" data-wk="7" aria-label="Nästa vecka">›</button>${ws!==mondayOf(today)?`<button class="linkb" data-wk="0">Denna vecka</button>`:""}</div>
+  ${any?`<div class="wkwide">${grid}<p class="note" style="margin:8px 0 0">Tryck på ett pass för att se detaljer, anmäla frånvaro eller ta ett ersättarpass. Dina pass har tjockare ram.</p></div><div class="wknarrow">${strip}</div>`:`<div class="empty">${S.trainslots.length?"Inga träningar den här veckan.":isAdmin()?"Inga träningspass inlagda ännu. Lägg till klubbens ordinarie pass med \"+ Nytt träningspass\".":"Inga träningspass inlagda ännu."}</div>`}`}
 function slotForm(sl={}){const sel=new Set(sl.coaches||[]);
   open(`<h2>${sl.id?"Ändra träningspass":"Nytt träningspass"}</h2><form id="slF" class="f">
   <label class="w">Grupp<select name="groupId" id="slGroup">${sortedGroups().map(g=>`<option value="${esc(g.id)}" ${sl.groupId===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}${sl.id&&!sl.groupId&&gName(sl)?`<option value="" selected>${esc(gName(sl))}</option>`:""}<option value="__new" ${!S.groups.length&&!sl.id?"selected":""}>+ Ny grupp…</option></select></label>
@@ -696,10 +726,12 @@ $("#main").addEventListener("click",async e=>{const b=e.target.closest("button,h
   if(d.unallow){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>db.collection("allowed").doc(d.unallow).delete(),"Borttagen")}
   if(b.id==="addSv")return svForm();if(b.id==="addSlot")return slotForm();if(b.id==="manGroups")return groupsDialog();
   if("gf" in d){S.groupF=d.gf;return render()}
+  if(d.day){S.day=d.day;return render()}
+  if(d.sess)return sessDialog(d.sess);
   if(d.sv)return svDetail(d.sv);if(d.svm){const m=pd((S.svMonth||today.slice(0,7))+"-01");m.setMonth(m.getMonth()+ +d.svm);S.svMonth=ymd(m).slice(0,7);S.svDay="";return render()}
   if(d.svreset){S.svMonth="";S.svDay="";return render()}
   if("svday" in d){S.svDay=d.svday===S.svDay?"":d.svday;if(d.svday)S.svMonth=d.svday.slice(0,7);return render()}
-  if("wk" in d){S.week=+d.wk===0?mondayOf(today):addDays(S.week||mondayOf(today),+d.wk);return render()}
+  if("wk" in d){S.week=+d.wk===0?mondayOf(today):addDays(S.week||mondayOf(today),+d.wk);S.day="";return render()}
   if(d.svmine){if(!S.meCoach)return pickMe();const cur=svMine(d.svmine),nx=cur===""?"ja":cur==="ja"?"kanske":cur==="kanske"?"nej":"";b.disabled=true;await setSv(d.svmine,myId(),nx);b.disabled=false;return toast(nx==="ja"?"Du är med":nx==="kanske"?"Kanske – vet ej än":nx==="nej"?"Kan inte":"Ej svar")}
   if(d.absent||d.unabsent||d.takesub||d.unsub||d.cancel||d.editslot)return trainAction(d,b);
   if(b.id==="addComp")return compForm();if(b.id==="addCoach")return coachForm();if(b.id==="pickMe")return pickMe();
@@ -710,7 +742,10 @@ $("#main").addEventListener("click",async e=>{const b=e.target.closest("button,h
   if(d.unlink){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>db.collection("coaches").doc(d.unlink).update({userId:""}),"Kopplingen är borttagen")}
   if(d.mine){if(!S.meCoach)return pickMe();const cur=myStatus(d.mine),nx=cur===""?"ja":cur==="ja"?"kanske":cur==="kanske"?"nej":"";b.disabled=true;await setAssign(d.mine,S.meCoach.id,nx);b.disabled=false;toast(nx==="ja"?"Du åker":nx==="kanske"?"Kanske – vet ej än":nx==="nej"?"Kan inte":"Ej svar")}
 });
-$("#dlgBody").addEventListener("click",e=>{const b=e.target.closest("[data-claim]");if(b)claim(b.dataset.claim)});
+$("#dlgBody").addEventListener("click",async e=>{const b=e.target.closest("[data-claim]");if(b)return claim(b.dataset.claim);
+  const t=e.target.closest("[data-absent],[data-unabsent],[data-takesub],[data-unsub],[data-cancel],[data-editslot]");if(!t)return;const d=t.dataset;
+  if(d.absent||d.editslot)return trainAction(d,t);
+  const ok=await trainAction(d,t);if(ok&&dlg.open&&!t.dataset.sure)dlg.close();if(ok&&d.unabsent&&dlg.open)dlg.close()});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=b.dataset.copy;
   try{await navigator.clipboard.writeText(t);toast("Adresserna är kopierade")}catch(err){open(`<h2>Mailadresser</h2><p class="note">Markera och kopiera:</p><textarea rows="4" style="width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card)" readonly>${esc(t)}</textarea><div class="row"><button class="btn" data-close>Stäng</button></div>`);$("#dlgBody textarea").select()}});
 fromHash();init();
