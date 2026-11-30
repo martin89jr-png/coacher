@@ -19,9 +19,8 @@ Sidan ligger på **GitHub Pages**, och databasen och inloggningen sköts av **Fi
 
 ### 2. Slå på inloggningen
 1. Välj **Build → Authentication → Kom igång**.
-2. Under **Sign-in method**, välj **Email/Password**, slå på den och slå även på **Email link (passwordless sign-in)**. Spara.
-   Det här är huvudinloggningen och fungerar med alla mailadresser, även klubbadresser som inte är Google-konton.
-3. Valfritt: lägg till **Google** som ytterligare inloggningssätt för dem som har Gmail.
+2. Under **Sign-in method**, välj **Email/Password**, slå på den översta reglaget (Email/Password) och spara. *Email link* behöver inte vara på.
+3. Valfritt: slå även på **Google** för dem som vill logga in med sitt Google-konto.
 4. Under **Settings → Authorized domains**, lägg till `martin89jr-png.github.io`.
 
 ### 3. Skapa databasen
@@ -45,7 +44,7 @@ Sidan ligger på **GitHub Pages**, och databasen och inloggningen sköts av **Fi
 3. Efter en minut finns sidan på `https://martin89jr-png.github.io/coacher/`.
 
 ### 7. Läs in data och bjud in tränarna
-1. Öppna sidan, skriv din mailadress, klicka på länken i mailet du får och gå till fliken **Admin**.
+1. Öppna sidan, välj **Första gången**, skapa ett konto med din mailadress och ett lösenord, bekräfta adressen via mailet du får och gå till fliken **Admin**.
 2. **Läs in backup** och välj filen `coacher-data.json`, som du har fått separat. Lägg den aldrig i det publika repot, eftersom den innehåller kontaktuppgifter.
 3. Gå till **Tävlingar → Vem är du?** och välj *Martin A*.
 4. Under **Admin → Behöriga** lägger du till tränarnas mailadresser, med rollen Coach. Valfri mailadress fungerar.
@@ -58,8 +57,13 @@ Sidan ligger på **GitHub Pages**, och databasen och inloggningen sköts av **Fi
 | **Admin** | Allt ovan, plus ändra andras anmälningar och profiler, ta bort tävlingar och coacher, hantera behöriga, ta backup |
 
 ## Så loggar man in
-Man skriver sin mailadress och får ett mail med en inloggningslänk. Ingen behöver något lösenord. Man förblir inloggad på enheten tills man trycker **Logga ut**.
-Mailet kommer från `noreply@<projekt>.firebaseapp.com`, så be tränarna titta i skräpposten första gången.
+- **Första gången:** fliken *Första gången* → mailadress + eget lösenord (minst 8 tecken) → klicka på länken i bekräftelsemailet → tryck *Jag har bekräftat*.
+- **Därefter:** mailadress + lösenord. Inget mail behövs. Man förblir inloggad på enheten tills man trycker **Logga ut**.
+- **Glömt lösenord:** *Glömt lösenord?* skickar en länk där man väljer ett nytt.
+- **Google:** den som har ett Google-konto kan i stället trycka *Logga in med Google*.
+
+Mailen kommer från `noreply@coacher-angby.firebaseapp.com`, så be tränarna titta i skräpposten och under fliken *Övrigt* första gången.
+Gratisplanen tillåter 1 000 bekräftelsemail och 150 mail för nytt lösenord per dag, vilket räcker gott.
 
 Den som inte står på listan över behöriga kan logga in men ser ingenting.
 Reglerna kontrolleras av Googles servrar, så de går inte att kringgå från webbläsaren.
