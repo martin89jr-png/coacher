@@ -1,7 +1,7 @@
 {
-  "name": "Coacher på tävlingar",
-  "short_name": "Coacher",
-  "description": "Vilka coacher jobbar på vilka tävlingar – Ängby SK",
+  "name": "Ängby SK Coach App",
+  "short_name": "Ängby Coach",
+  "description": "Tävlingar, träningar och grupper för Ängby SK:s coacher",
   "lang": "sv",
   "start_url": "./",
   "scope": "./",
@@ -9,8 +9,21 @@
   "background_color": "#f3f6fb",
   "theme_color": "#1747a6",
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

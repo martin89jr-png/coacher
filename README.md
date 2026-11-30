@@ -1,4 +1,4 @@
-# Coacher på tävlingar
+# Ängby SK Coach App
 
 En webbsida där klubbens coacher ser vilka tävlingar som är bemannade och anmäler sig själva.
 Sidan ligger på **GitHub Pages**, och databasen och inloggningen sköts av **Firebase** (Google). Båda är gratis i klubbens storlek.
