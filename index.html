@@ -384,7 +384,7 @@ function anmDialog(id){
 }
 function pickMe(){
   open(`<h2>Vem är du?</h2><p class="note">Välj dig själv så hamnar dina tävlingar på din profil och "+ Jag kan jobba" fungerar med ett klick.</p>
-  <div class="chips">${S.coaches.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(c=>`<button class="chip" data-claim="${esc(c.id)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join("")}</div>
+  <div class="chips">${S.coaches.filter(c=>isAdmin()||!c.userId||c.userId===S.myId).sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(c=>`<button class="chip" data-claim="${esc(c.id)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join("")}</div>
   <div class="row"><button class="btn ghost" data-close>Avbryt</button><button class="btn" id="newMe">Jag finns inte – skapa mig</button></div>`);
   $("#newMe").onclick=()=>coachForm();
 }
