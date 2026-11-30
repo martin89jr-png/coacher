@@ -125,6 +125,7 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 .atabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:10px;min-height:44px;font-weight:600;color:var(--mute)}
 .atabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .pw{display:flex;gap:6px}.pw input{flex:1}.eye{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:14px;font-weight:600}
+.linkb.small-l{justify-self:start;padding:4px 0;min-height:36px;font-size:14px}
 .linkb{border:0;background:none;color:var(--blue2);font-weight:600;padding:8px;min-height:40px;text-decoration:underline}
 .aerr{margin:0;background:color-mix(in srgb,#d6336c 12%,transparent);color:light-dark(#a51d4f,#ff9cbf);border-radius:10px;padding:10px 12px;font-size:15px;text-align:left}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
@@ -172,6 +173,10 @@ function toast(m){const t=$("#toast"),d=$("#dlg");const host=d.open?d:document.b
 const coachById=id=>S.coaches.find(c=>c.id===id);
 const okMail=m=>/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(String(m||"").trim());
 const telHref=t=>String(t||"").replace(/[^\d+]/g,"");
+const openContact=new Set();
+function contactToggle(c){const has=okMail(c.email)||String(c.phone||"").trim();if(!has)return `<div class="note">Inga kontaktuppgifter</div>`;
+  const open=openContact.has(c.id);
+  return `${open?contact(c):""}<button type="button" class="linkb small-l" data-contact="${esc(c.id)}" aria-expanded="${open}">${open?"Dölj kontaktuppgifter":"Visa kontaktuppgifter"}</button>`}
 function contact(c){const m=okMail(c.email)?c.email.trim():"",t=String(c.phone||"").trim();if(!m&&!t)return "";
   return `<div class="contact">${m?`<a href="mailto:${esc(m)}">✉ ${esc(m)}</a>`:""}${t?`<a href="tel:${esc(telHref(t))}">☎ ${esc(t)}</a>`:""}</div>`}
 function mailBlock(list,subject,label){const ms=[...new Set(list.map(c=>okMail(c.email)?c.email.trim():"").filter(Boolean))];
@@ -334,7 +339,7 @@ function coachView(){
   ${S.coaches.length?`<div class="grid">${S.coaches.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(c=>{
     const mine=S.assign.filter(a=>a.coach===c.id&&S.comps.some(x=>x.id===a.comp&&(x.end||x.start||"")>=today));
     const ja=mine.filter(a=>a.status==="ja").length,k=mine.length-ja;
-    return `<div class="coach" style="--cc:${esc(c.color)}"><div class="hd"><div class="av">${esc(initials(c.name))}</div><div><h3>${esc(c.name)}</h3><div class="note">Coach · ${seenLine(c)}</div></div></div>${contact(c)}
+    return `<div class="coach" style="--cc:${esc(c.color)}"><div class="hd"><div class="av">${esc(initials(c.name))}</div><div><h3>${esc(c.name)}</h3><div class="note">Coach · ${seenLine(c)}</div></div></div>${contactToggle(c)}
     <div class="load" title="${ja} klara, ${k} kanske"><span style="width:${ja/up*100}%;background:var(--ja)"></span><span style="width:${k/up*100}%;background:var(--kanske)"></span></div>
     <div class="note"><b style="color:var(--ink)">${ja}</b> klara · <b style="color:var(--ink)">${k}</b> kanske</div>
     <div class="row" style="justify-content:flex-start"><button class="btn small" data-prof="${esc(c.id)}">Visa profil</button><button class="btn small ghost" data-cf2="${esc(c.id)}">Filtrera tävlingar</button></div></div>`}).join("")}</div>`:`<div class="empty">Inga coacher ännu.</div>`}`;
@@ -346,7 +351,7 @@ function profileView(){
   const mine=S.assign.filter(a=>a.coach===c.id).map(a=>({a,comp:S.comps.find(x=>x.id===a.comp)})).filter(x=>x.comp).sort((x,y)=>(x.comp.start||"").localeCompare(y.comp.start||""));
   const up=mine.filter(x=>(x.comp.end||x.comp.start||"")>=today),past=mine.length-up.length;
   const days=up.filter(x=>x.a.status==="ja").reduce((s,x)=>s+Math.round((new Date((x.comp.end||x.comp.start)+"T12:00")-new Date(x.comp.start+"T12:00"))/864e5)+1,0);
-  return `<div class="profile"><aside class="pcard" style="--cc:${esc(c.color)}"><div class="av">${esc(initials(c.name))}</div><div><h2>${esc(c.name)}</h2><div class="note">Coach${isMe?" · det här är du":""}</div><div class="note">${seenLine(c)}</div></div>${contact(c)||(isMe?`<p class="note" style="margin:0">Lägg till mail och telefon under Redigera så kan andra nå dig.</p>`:"")}
+  return `<div class="profile"><aside class="pcard" style="--cc:${esc(c.color)}"><div class="av">${esc(initials(c.name))}</div><div><h2>${esc(c.name)}</h2><div class="note">Coach${isMe?" · det här är du":""}</div><div class="note">${seenLine(c)}</div></div>${(isMe?contact(c):contactToggle(c))||(isMe?`<p class="note" style="margin:0">Lägg till mail och telefon under Redigera så kan andra nå dig.</p>`:"")}
    <div class="stats" style="grid-template-columns:1fr 1fr;margin:0"><div class="stat"><b style="color:var(--ja)">${up.filter(x=>x.a.status==="ja").length}</b><span>klara</span></div><div class="stat"><b style="color:var(--kanske)">${up.filter(x=>x.a.status==="kanske").length}</b><span>kanske</span></div><div class="stat"><b>${days}</b><span>tävlingsdagar</span></div><div class="stat"><b>${past}</b><span>passerade</span></div></div>
    <div class="row" style="justify-content:flex-start">${isMe||(c.userId&&!isAdmin())?"":`<button class="btn small" data-claim="${esc(c.id)}">Det här är jag</button>`}${isAdmin()||isMe?`<button class="btn small ghost" data-editcoach="${esc(c.id)}">Redigera</button>`:""}${isAdmin()&&c.userId&&!isMe?`<button class="btn small ghost" data-unlink="${esc(c.id)}">Lossa koppling</button>`:""}${S.meCoach&&!isMe?`<button class="btn small ghost" data-prof="${esc(S.meCoach.id)}">Till min profil</button>`:""}</div></aside>
    <section><h2 style="font-size:28px;margin-bottom:10px">${isMe?"Mina tävlingar":"Tävlingar för "+esc(c.name)}</h2>
@@ -478,7 +483,8 @@ $("#main").addEventListener("click",async e=>{const b=e.target.closest("button,h
   if(b.id==="addComp")return compForm();if(b.id==="addCoach")return coachForm();if(b.id==="pickMe")return pickMe();
   if(d.open)return compDetail(d.open);if(d.anm)return anmDialog(d.anm);
   if("cf" in d){S.coachF=d.cf;return render()}if(d.cf2){S.coachF=d.cf2;return go("tavlingar")}
-  if(d.prof){S.profileId=d.prof;return go("profil")}if(d.claim)return claim(d.claim);if(d.editcoach)return coachForm(coachById(d.editcoach));
+  if(d.prof){S.profileId=d.prof;return go("profil")}if(d.claim)return claim(d.claim);if(d.contact){openContact.has(d.contact)?openContact.delete(d.contact):openContact.add(d.contact);return render()}
+  if(d.editcoach)return coachForm(coachById(d.editcoach));
   if(d.unlink){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>db.collection("coaches").doc(d.unlink).update({userId:""}),"Kopplingen är borttagen")}
   if(d.mine){if(!S.meCoach)return pickMe();const cur=myStatus(d.mine),nx=cur===""?"ja":cur==="ja"?"kanske":"";b.disabled=true;await setAssign(d.mine,S.meCoach.id,nx);b.disabled=false;toast(nx==="ja"?"Du är anmäld som coach":nx==="kanske"?"Markerad som kanske":"Borttagen")}
 });
