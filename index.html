@@ -120,6 +120,13 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 .swatches button.on{border-color:var(--ink)}
 .contact{display:grid;gap:2px;font-size:14px}.contact a{color:var(--blue2);text-decoration:none;overflow-wrap:anywhere}.contact a:hover{text-decoration:underline}.mailbox{display:grid;gap:6px}
 .seen{white-space:nowrap}.seen.now{color:var(--ja);font-weight:600}.seen.now::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ja);margin-right:5px;vertical-align:1px}.seen.off{opacity:.8}
+.af{grid-template-columns:1fr;width:min(380px,100%);text-align:left;margin:0 auto}
+.atabs{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px;width:min(380px,100%);margin:0 auto}
+.atabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:10px;min-height:44px;font-weight:600;color:var(--mute)}
+.atabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pw{display:flex;gap:6px}.pw input{flex:1}.eye{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:14px;font-weight:600}
+.linkb{border:0;background:none;color:var(--blue2);font-weight:600;padding:8px;min-height:40px;text-decoration:underline}
+.aerr{margin:0;background:color-mix(in srgb,#d6336c 12%,transparent);color:light-dark(#a51d4f,#ff9cbf);border-radius:10px;padding:10px 12px;font-size:15px;text-align:left}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
 .legend span{display:inline-flex;gap:5px;align-items:center}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile{grid-template-columns:1fr}.pcard{position:static}}
@@ -140,7 +147,7 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 <div class="toast" id="toast"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 {
@@ -193,35 +200,61 @@ function seenLine(c){if(!c.userId)return `<span class="seen off">Inte inloggad �
 function gate(html){$("#nav").hidden=true;$("#main").innerHTML=`<div class="empty gate" style="display:grid;gap:12px;justify-items:center">${html}</div>`}
 const LS="coacher-login-email";
 const lsGet=()=>{try{return localStorage.getItem(LS)||""}catch(e){return ""}},lsSet=v=>{try{v?localStorage.setItem(LS,v):localStorage.removeItem(LS)}catch(e){}};
-function loginScreen(msg){
-  gate(`<h2 style="font-size:30px">Logga in</h2>${msg?`<p>${msg}</p>`:`<p>Skriv din mailadress så skickar vi en inloggningslänk. Inget lösenord behövs.</p>`}
-   <form id="linkF" class="f" style="grid-template-columns:1fr;width:min(360px,100%);text-align:left"><label>Mailadress<input name="em" type="email" required autocomplete="email" value="${esc(lsGet())}"></label><button class="btn">Skicka inloggningslänk</button></form>
-   <p class="note" style="margin:6px 0 0">eller</p><button class="btn ghost" id="loginBtn">Logga in med Google</button>`);
-  $("#linkF").onsubmit=async e=>{e.preventDefault();const em=e.target.em.value.trim().toLowerCase();if(!okMail(em)){toast("Kontrollera mailadressen");return}
-    const b=e.target.querySelector("button");b.disabled=true;
-    try{await sendSignInLinkToEmail(auth,em,{url:location.origin+location.pathname,handleCodeInApp:true});lsSet(em);
-      gate(`<h2 style="font-size:28px">Kolla din mail</h2><p>Vi har skickat en inloggningslänk till <b>${esc(em)}</b>. Klicka på länken i mailet, så loggas du in här.</p><p class="note">Hittar du inget mail? Titta i skräpposten. Mailet kommer från noreply@…firebaseapp.com.</p><button class="btn ghost" id="backBtn">Tillbaka</button>`);
-      $("#backBtn").onclick=()=>loginScreen()}catch(err){b.disabled=false;toast("Kunde inte skicka länken ("+err.code+")")}};
+const backUrl=()=>({url:location.origin+location.pathname});
+const AUTHERR={"auth/invalid-credential":"Fel mailadress eller lösenord.","auth/wrong-password":"Fel mailadress eller lösenord.","auth/user-not-found":"Fel mailadress eller lösenord.",
+  "auth/invalid-email":"Mailadressen ser inte rätt ut.","auth/email-already-in-use":"Det finns redan ett konto för den adressen. Logga in, eller tryck Glömt lösenord för att välja ett nytt.",
+  "auth/weak-password":"Lösenordet måste ha minst 8 tecken.","auth/too-many-requests":"För många försök. Vänta en stund och försök igen.","auth/network-request-failed":"Ingen internetanslutning.",
+  "auth/quota-exceeded":"Gränsen för antal mail i dag är nådd. Försök igen i morgon eller logga in med Google.","auth/operation-not-allowed":"Inloggning med lösenord är inte påslagen i Firebase (Authentication → Sign-in method → Email/Password)."};
+const authMsg=e=>AUTHERR[e&&e.code]||("Något gick fel ("+(e&&e.code||"okänt")+")");
+const pwField=(n,lbl,ac)=>`<label>${lbl}<span class="pw"><input name="${n}" type="password" required minlength="8" autocomplete="${ac}"><button type="button" class="eye" data-eye aria-label="Visa lösenord">Visa</button></span></label>`;
+function authForm(mode,msg){
+  const em=esc(lsGet());
+  const tabs=`<div class="atabs"><button type="button" data-mode="in" class="${mode==="in"?"on":""}">Logga in</button><button type="button" data-mode="new" class="${mode==="new"?"on":""}">Första gången</button></div>`;
+  const err=msg?`<p class="aerr">${esc(msg)}</p>`:"";
+  let body="";
+  if(mode==="in")body=`<form id="inF" class="f af">${err}<label>Mailadress<input name="em" type="email" required autocomplete="username" value="${em}"></label>${pwField("pw","Lösenord","current-password")}<button class="btn">Logga in</button><button type="button" class="linkb" data-mode="reset">Glömt lösenord?</button></form>`;
+  if(mode==="new")body=`<form id="newF" class="f af">${err}<p class="note" style="margin:0">Använd samma mailadress som administratören har lagt in. Välj ett lösenord med minst 8 tecken.</p><label>Mailadress<input name="em" type="email" required autocomplete="username" value="${em}"></label>${pwField("pw","Välj lösenord","new-password")}${pwField("pw2","Upprepa lösenord","new-password")}<button class="btn">Skapa konto</button></form>`;
+  if(mode==="reset")body=`<form id="resetF" class="f af">${err}<p class="note" style="margin:0">Skriv din mailadress så skickar vi en länk där du väljer ett nytt lösenord.</p><label>Mailadress<input name="em" type="email" required autocomplete="username" value="${em}"></label><button class="btn">Skicka länk</button><button type="button" class="linkb" data-mode="in">Tillbaka till inloggning</button></form>`;
+  gate(`<h2 style="font-size:30px">${mode==="reset"?"Nytt lösenord":"Logga in"}</h2>${mode==="reset"?"":tabs}${body}<p class="note" style="margin:6px 0 0">eller</p><button class="btn ghost" id="loginBtn">Logga in med Google</button>`);
+  const g=$("#main");
+  g.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>authForm(b.dataset.mode));
+  g.querySelectorAll("[data-eye]").forEach(b=>b.onclick=()=>{const i=b.previousElementSibling;i.type=i.type==="password"?"text":"password";b.textContent=i.type==="password"?"Visa":"Dölj"});
+  const busy=(f,on)=>{const b=f.querySelector(".btn");if(b)b.disabled=on};
+  const f=g.querySelector("form");
+  f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),em=String(fd.get("em")||"").trim().toLowerCase();if(!okMail(em))return authForm(mode,"Mailadressen ser inte rätt ut.");lsSet(em);busy(f,true);
+    try{
+      if(mode==="in")await signInWithEmailAndPassword(auth,em,fd.get("pw"));
+      if(mode==="new"){if(fd.get("pw")!==fd.get("pw2")){busy(f,false);return authForm("new","Lösenorden är inte likadana.")}
+        const c=await createUserWithEmailAndPassword(auth,em,fd.get("pw"));try{await sendEmailVerification(c.user,backUrl())}catch(err){}}
+      if(mode==="reset"){await sendPasswordResetEmail(auth,em,backUrl());
+        gate(`<h2 style="font-size:28px">Kolla din mail</h2><p>Om det finns ett konto för <b>${esc(em)}</b> har vi skickat en länk där du väljer ett nytt lösenord.</p><p class="note">Hittar du inget mail? Titta i skräpposten och under fliken Övrigt. Mailet kommer från noreply@coacher-angby.firebaseapp.com.</p><button class="btn" id="backBtn">Till inloggningen</button>`);
+        $("#backBtn").onclick=()=>authForm("in")}
+    }catch(err){busy(f,false);authForm(mode,authMsg(err))}};
   $("#loginBtn").onclick=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
-    try{await signInWithPopup(auth,p)}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")signInWithRedirect(auth,p);else if(e.code!=="auth/popup-closed-by-user")toast("Inloggningen misslyckades ("+e.code+")")}};
+    try{await signInWithPopup(auth,p)}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")signInWithRedirect(auth,p);else if(e.code!=="auth/popup-closed-by-user")authForm(mode,authMsg(e))}};
 }
-async function finishLink(){
-  if(!isSignInWithEmailLink(auth,location.href))return;
-  const done=async em=>{try{await signInWithEmailLink(auth,em,location.href);lsSet(em);history.replaceState(null,"",location.pathname+location.hash)}
-    catch(e){history.replaceState(null,"",location.pathname);loginScreen(e.code==="auth/invalid-action-code"||e.code==="auth/expired-action-code"?"Länken har redan använts eller gått ut. Be om en ny nedan.":"Inloggningen misslyckades ("+esc(e.code)+"). Försök igen.")}};
-  const em=lsGet();
-  if(em)return done(em);
-  gate(`<h2 style="font-size:28px">Bekräfta mailadress</h2><p>Du öppnade länken på en annan enhet. Skriv mailadressen du begärde länken till.</p><form id="confF" class="f" style="grid-template-columns:1fr;width:min(360px,100%);text-align:left"><label>Mailadress<input name="em" type="email" required></label><button class="btn">Logga in</button></form>`);
-  $("#confF").onsubmit=e=>{e.preventDefault();done(e.target.em.value.trim().toLowerCase())};
+function verifyScreen(u,msg){
+  gate(`<h2 style="font-size:28px">Bekräfta din mailadress</h2><p>Vi har skickat ett mail till <b>${esc(u.email)}</b>. Klicka på länken i mailet och kom sedan tillbaka hit.</p>${msg?`<p class="aerr">${esc(msg)}</p>`:""}<p class="note">Hittar du inget mail? Titta i skräpposten och under fliken Övrigt. Mailet kommer från noreply@coacher-angby.firebaseapp.com.</p>
+   <button class="btn" id="vDone">Jag har bekräftat</button><div class="row" style="justify-content:center"><button class="btn ghost small" id="vAgain">Skicka mailet igen</button><button class="btn ghost small" id="vOut">Byt konto</button></div>`);
+  $("#vDone").onclick=async()=>{try{await u.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);start(auth.currentUser)}else verifyScreen(u,"Adressen är inte bekräftad än. Klicka på länken i mailet först.")}catch(e){verifyScreen(u,authMsg(e))}};
+  $("#vAgain").onclick=async()=>{try{await sendEmailVerification(u,backUrl());toast("Mailet är skickat igen")}catch(e){verifyScreen(u,authMsg(e))}};
+  $("#vOut").onclick=()=>signOut(auth);
 }
 function init(){
   if(!firebaseConfig||!firebaseConfig.apiKey||firebaseConfig.apiKey.startsWith("KLISTRA")){gate('<h2 style="font-size:28px">Nästan klart!</h2><p>Fyll i Firebase-uppgifterna i <b>firebase-config.js</b> (se README).</p>');return}
   const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getFirestore(app);db=mkDb();
-  finishLink();
   onAuthStateChanged(auth,async u=>{
     unsubs.forEach(f=>f());unsubs=[];S.loaded=false;S.comps=[];S.coaches=[];S.assign=[];S.role="";
     $("#outBtn").hidden=!u;$("#meBtn").hidden=true;$("#adminTab").hidden=true;
-    if(!u){if(!isSignInWithEmailLink(auth,location.href))loginScreen();return}
+    if(!u){authForm(lsGet()?"in":"new");return}
+    if(!u.emailVerified){try{await u.reload()}catch(e){}if(auth.currentUser&&auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true)}else{verifyScreen(u);return}}
+    start(auth.currentUser);
+  });
+}
+async function start(u){
+  {
+    unsubs.forEach(f=>f());unsubs=[];S.loaded=false;
+    $("#outBtn").hidden=false;
     S.myId=u.uid;S.myEmail=(u.email||"").toLowerCase();
     let ok=null;try{ok=await getDoc(doc(fs,"allowed",S.myEmail))}catch(e){ok=null}
     if(!ok||!ok.exists()){gate(`<h2 style="font-size:28px">Ingen behörighet</h2><p>Kontot <b>${esc(S.myEmail)}</b> har inte tillgång ännu. Be en administratör lägga till din mailadress.</p>`);return}
@@ -232,7 +265,7 @@ function init(){
     const sub=(name,key)=>unsubs.push(db.collection(name).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;clearTimeout(timer);resolveMe();render()},onErr));
     sub("comps","comps");sub("coaches","coaches");sub("assign","assign");sub("presence","presence");if(isAdmin())sub("allowed","allowed");
     markSeen();
-  });
+  }
 }
 function resolveMe(){
   S.meCoach=S.coaches.find(c=>S.myId&&c.userId===S.myId)||null;
