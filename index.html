@@ -182,6 +182,13 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 .gfsel{position:relative;display:flex;align-items:center;flex:0 1 320px}.gfsel .dot{position:absolute;left:12px;background:var(--gc);pointer-events:none}
 .gfsel select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px 10px 30px;font-size:16px;min-height:44px}
 @media(max-width:600px){.bar>#manGroups,.bar>#addSlot{grid-column:auto}.gfsel{flex:1 1 auto}}
+.bar>#cq{flex:1 1 260px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+.clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:8px}
+.crow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.cav{width:44px;height:44px;border-radius:50%;border:0;background:var(--cc);color:#fff;font:700 16px "Barlow Condensed",Barlow,system-ui,sans-serif}
+.cname{border:0;background:none;padding:0;font-weight:700;font-size:17px;text-align:left;color:var(--ink)}.cname:hover{text-decoration:underline}
+.cinfo .note{font-size:13.5px}.cinfo .contact{margin-top:4px}.cact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.crow{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:8px}.cav{width:40px;height:40px}.cact [data-cf2]{display:none}.cinfo .note{font-size:13px}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
 .legend span{display:inline-flex;gap:5px;align-items:center}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile{grid-template-columns:1fr}.pcard{position:static}}
@@ -241,7 +248,7 @@ function remindRow(ans,subject,body){const answered=new Set(ans.map(a=>a.coach))
 function mailBlock(list,subject,label){const ms=[...new Set(list.map(c=>okMail(c.email)?c.email.trim():"").filter(Boolean))];
   const miss=list.filter(c=>!okMail(c.email)).map(c=>c.name);
   if(!list.length)return "";
-  return `<div class="mailbox"><div class="row" style="justify-content:flex-start">${ms.length?`<a class="btn small" style="text-decoration:none;display:inline-grid;place-items:center" href="mailto:${esc(ms.join(","))}?subject=${esc(encodeURIComponent(subject))}">✉ ${esc(label)} (${ms.length})</a><button type="button" class="btn small ghost" data-copy="${esc(ms.join(", "))}">Kopiera adresser</button>`:`<span class="note">Ingen har lagt in mailadress ännu.</span>`}</div>${ms.length&&miss.length?`<div class="note">Saknar mail: ${esc(miss.join(", "))}</div>`:""}</div>`}
+  return `<div class="mailbox"><div class="row" style="justify-content:flex-start">${ms.length?`<a class="btn small" style="text-decoration:none;display:inline-grid;place-items:center" href="mailto:${esc(ms.join(","))}?subject=${esc(encodeURIComponent(subject))}">✉ ${esc(label)} (${ms.length})</a><button type="button" class="btn small ghost" data-copy="${esc(ms.join(", "))}">Kopiera adresser</button>`:`<span class="note">Ingen har lagt in mailadress ännu.</span>`}</div>${ms.length&&miss.length?(miss.length>5?`<details class="note"><summary>${miss.length} coacher saknar mail</summary>${esc(miss.join(", "))}</details>`:`<div class="note">Saknar mail: ${esc(miss.join(", "))}</div>`):""}</div>`}
 const assignFor=cid=>S.assign.filter(a=>a.comp===cid&&a.status!=="nej"&&coachById(a.coach));
 const answersFor=cid=>S.assign.filter(a=>a.comp===cid&&coachById(a.coach));
 function compStatus(cid){const a=assignFor(cid);return a.some(x=>x.status==="ja")?"ja":a.length?"kanske":""}
@@ -351,7 +358,7 @@ function filtered(){
   if(!S.showPast)l=l.filter(c=>(c.end||c.start||"")>=today);
   const q=S.q.toLowerCase().trim();
   if(q)l=l.filter(c=>[c.name,c.place,c.org,c.type].join(" ").toLowerCase().includes(q)||assignFor(c.id).some(a=>coachById(a.coach).name.toLowerCase().includes(q)));
-  if(S.coachF)l=l.filter(c=>assignFor(c.id).some(a=>a.coach===S.coachF));
+  if(S.coachF){const cf=S.coachF==="__mine"?myId():S.coachF;l=l.filter(c=>assignFor(c.id).some(a=>a.coach===cf))}
   if(S.typeF)l=l.filter(c=>c.type===S.typeF);
   if(S.statusF!=="all")l=l.filter(c=>compStatus(c.id)===S.statusF);
   const ord={ja:0,kanske:1,"":2};
@@ -383,7 +390,7 @@ function listView(){
    <select id="statusF" aria-label="Status"><option value="all">Alla statusar</option><option value="ja">Bemannad</option><option value="kanske">Preliminär</option><option value="">Ingen coach</option></select>
    <select id="typeF" aria-label="Tävlingstyp"><option value="">Alla typer</option>${[...new Set(S.comps.map(c=>c.type).filter(Boolean))].sort().map(t=>`<option>${esc(t)}</option>`).join("")}</select>
    <button class="btn" id="addComp">+ Ny tävling</button></div>
-  <div class="chips"><button class="chip ${S.coachF?"":"on"}" data-cf="">Alla coacher</button>${S.coaches.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(c=>`<button class="chip ${S.coachF===c.id?"on":""}" data-cf="${esc(c.id)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join("")}
+  <div class="gfbar"><label class="gfsel" style="--gc:${esc(S.coachF&&S.coachF!=="__mine"?((coachById(S.coachF)||{}).color||"transparent"):"transparent")}"><span class="dot"></span><select id="coachSel" aria-label="Visa coach"><option value="">Alla coacher</option>${S.meCoach?`<option value="__mine" ${S.coachF==="__mine"?"selected":""}>Mina tävlingar</option>`:""}<optgroup label="Coacher">${sortedCoaches().map(c=>`<option value="${esc(c.id)}" ${S.coachF===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup></select></label>${S.coachF?`<button class="linkb" data-cf="">Visa alla</button>`:""}
    <label class="chip"><input type="checkbox" id="past" ${S.showPast?"checked":""}> Visa passerade</label></div>
   <div class="legend"><span><span class="dot" style="background:var(--ja)"></span>Bemannad = minst en coach klar</span><span><span class="dot" style="background:var(--kanske)"></span>Preliminär = bara "kanske"</span><span>Streckad ring = kanske</span></div>`;
   if(!S.comps.length)return out+`<div class="empty">Inga tävlingar ännu. Lägg till den första med "+ Ny tävling".</div>`;
@@ -394,15 +401,17 @@ function listView(){
   return out;
 }
 function coachView(){
-  const up=S.comps.filter(c=>(c.end||c.start||"")>=today).length||1;
-  return `<div class="bar"><h2 style="font-size:30px;flex:1">Coacher</h2><button class="btn" id="addCoach">+ Ny coach</button></div>${S.coaches.length?`<div style="margin:-4px 0 16px">${mailBlock(S.coaches,"Till alla coacher","Maila alla coacher")}</div>`:""}
-  ${S.coaches.length?`<div class="grid">${S.coaches.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(c=>{
+  const q=(S.cq||"").toLowerCase().trim();
+  const list=sortedCoaches().filter(c=>!q||c.name.toLowerCase().includes(q)||(c.email||"").toLowerCase().includes(q));
+  return `<div class="bar"><h2 style="font-size:30px;flex:1">Coacher <span class="note" style="font:500 16px Barlow,system-ui,sans-serif">${S.coaches.length} st</span></h2><button class="btn" id="addCoach">+ Ny coach</button></div>
+  ${S.coaches.length?`<div style="margin:-4px 0 12px">${mailBlock(S.coaches,"Till alla coacher","Maila alla coacher")}</div>
+  <div class="bar"><input id="cq" type="search" placeholder="Sök coach" value="${esc(S.cq||"")}" aria-label="Sök coach"></div>
+  ${list.length?`<div class="clist">${list.map(c=>{
     const mine=S.assign.filter(a=>a.coach===c.id&&a.status!=="nej"&&S.comps.some(x=>x.id===a.comp&&(x.end||x.start||"")>=today));
-    const ja=mine.filter(a=>a.status==="ja").length,k=mine.length-ja;
-    return `<div class="coach" style="--cc:${esc(c.color)}"><div class="hd"><div class="av">${esc(initials(c.name))}</div><div><h3>${esc(c.name)}</h3><div class="note">Coach · ${seenLine(c)}</div></div></div>${contactToggle(c)}
-    <div class="load" title="${ja} klara, ${k} kanske"><span style="width:${ja/up*100}%;background:var(--ja)"></span><span style="width:${k/up*100}%;background:var(--kanske)"></span></div>
-    <div class="note"><b style="color:var(--ink)">${ja}</b> klara · <b style="color:var(--ink)">${k}</b> kanske</div>
-    <div class="row" style="justify-content:flex-start"><button class="btn small" data-prof="${esc(c.id)}">Visa profil</button><button class="btn small ghost" data-cf2="${esc(c.id)}">Filtrera tävlingar</button></div></div>`}).join("")}</div>`:`<div class="empty">Inga coacher ännu.</div>`}`;
+    const ja=mine.filter(a=>a.status==="ja").length,k=mine.length-ja,open=openContact.has(c.id),has=okMail(c.email)||String(c.phone||"").trim();
+    return `<div class="crow" style="--cc:${esc(c.color)}"><button type="button" class="cav" data-prof="${esc(c.id)}" aria-label="Visa profil för ${esc(c.name)}">${esc(initials(c.name))}</button>
+     <div class="cinfo"><button type="button" class="cname" data-prof="${esc(c.id)}">${esc(c.name)}</button><div class="note">${seenLine(c)} · <b style="color:var(--ja)">${ja}</b> klara · <b style="color:var(--kanske)">${k}</b> kanske</div>${open?contact(c):""}</div>
+     <div class="cact">${has?`<button type="button" class="btn small ghost" data-contact="${esc(c.id)}" aria-expanded="${open}">${open?"Dölj":"Kontakt"}</button>`:""}<button type="button" class="btn small ghost" data-cf2="${esc(c.id)}">Tävlingar</button></div></div>`}).join("")}</div>`:`<div class="empty">Ingen coach matchar sökningen.</div>`}`:`<div class="empty">Inga coacher ännu.</div>`}`;
 }
 function profileView(){
   const c=coachById(S.profileId)||S.meCoach;
@@ -637,10 +646,10 @@ function myUpcoming(c){
 function render(){
   if(!S.loaded)return;
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.view));
-  const f=document.activeElement&&document.activeElement.id,pos=f==="q"?document.activeElement.selectionStart:null;
+  const f=document.activeElement&&document.activeElement.id,pos=(f==="q"||f==="cq")?document.activeElement.selectionStart:null;
   $("#main").innerHTML=S.view==="admin"&&isAdmin()?adminView():S.view==="skolbesok"?svView():S.view==="traningar"?trainView():S.view==="coacher"?coachView():S.view==="profil"?profileView():listView();
   const s=$("#sort");if(s)s.value=S.sort;const sf=$("#statusF");if(sf)sf.value=S.statusF;const tf=$("#typeF");if(tf)tf.value=S.typeF;
-  if(f==="q"){const q=$("#q");q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}
+  if(f==="q"||f==="cq"){const q=$("#"+f);if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}}
 }
 
 /* ---------- dialogs ---------- */
@@ -724,13 +733,13 @@ $("#outBtn").onclick=()=>signOut(auth);
 $("#meBtn").onclick=()=>{if(S.meCoach){S.profileId=S.meCoach.id;go("profil")}else pickMe()};
 dlg.addEventListener("close",()=>document.body.appendChild($("#toast")));
 dlg.addEventListener("click",e=>{if(e.target===dlg||e.target.closest("[data-close]"))dlg.close()});
-$("#main").addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;render()}});
+$("#main").addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;render()}if(e.target.id==="cq"){S.cq=e.target.value;render()}});
 $("#main").addEventListener("change",e=>{const t=e.target;
   if(t.id==="impFile"){if(t.files[0])importData(t.files[0]);t.value="";return}
   if(t.id==="sort")S.sort=t.value;if(t.id==="typeF")S.typeF=t.value;if(t.id==="past")S.showPast=t.checked;
   if(t.id==="statusF")S.statusF=t.value;
-  if(t.id==="groupF")S.groupF=t.value;
-  if(["sort","typeF","past","statusF","groupF"].includes(t.id))render()});
+  if(t.id==="groupF")S.groupF=t.value;if(t.id==="coachSel")S.coachF=t.value;
+  if(["sort","typeF","past","statusF","groupF","coachSel"].includes(t.id))render()});
 $("#main").addEventListener("submit",async e=>{if(e.target.id!=="alF")return;e.preventDefault();const fd=new FormData(e.target),em=String(fd.get("em")||"").trim().toLowerCase(),rl=fd.get("rl")==="admin"?"admin":"coach";if(!okMail(em)){toast("Kontrollera mailadressen");return}
   if(await w(()=>db.collection("allowed").doc(em).set({role:rl,added:new Date().toISOString(),by:S.myEmail}),em+" har lagts till"))e.target.reset()});
 $("#main").addEventListener("keydown",e=>{const h=e.target.closest("h3[data-open],h3[data-sv]");if(h&&(e.key==="Enter"||e.key===" ")){e.preventDefault();h.dataset.sv?svDetail(h.dataset.sv):compDetail(h.dataset.open)}});
