@@ -110,8 +110,10 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 .seg button{border:0;background:transparent;padding:8px 12px;min-height:40px;font-size:14px;font-weight:600}
 .seg button.on[data-s=ja]{background:var(--ja);color:#fff}
 .seg button.on[data-s=kanske]{background:var(--kanske);color:#111}
-.seg button.on[data-s=""]{background:var(--soft)}
-.seg button:disabled{cursor:default;opacity:.55}.seg button.on:disabled{opacity:1}
+.seg button.on[data-s=""]{background:light-dark(#64748b,#94a3b8);color:light-dark(#fff,#0b1424)}
+.seg button.on::before{content:"✓ "}
+.arow.mine-row{background:color-mix(in srgb,var(--blue2) 8%,transparent);border-radius:10px;padding-inline:8px}
+.seg button:disabled{cursor:default;opacity:.45}.seg button.on:disabled{opacity:.9}
 .note{font-size:14px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
@@ -475,9 +477,9 @@ function svDetail(id){const v=S.schoolvisits.find(x=>x.id===id);if(!v)return;
    <div class="row" style="justify-content:flex-start">${mailTo(svSigns(id).map(x=>coachById(x.coach)),"Skolbesök "+v.school+" "+fmtDay(v.date),"","Maila ledarna")}${st.ja<st.need?mailTo(S.coaches,"Ledare sökes: skolbesök "+v.school+" "+fmtDay(v.date),"Hej!\n\nVi behöver "+(st.need-st.ja)+" ledare till skolbesöket på "+v.school+", "+longDay(v.date)+" kl "+(v.start||"")+(v.place?" ("+v.place+")":"")+".\nAnmäl dig i coachappen under Skolbesök.\n","Be alla om hjälp"):""}</div>
    <h3 style="font-size:20px">Vilka är med?</h3>${isAdmin()?"":`<p class="note" style="margin:-8px 0 0">Du kan ändra din egen rad. Administratörer kan ändra alla.</p>`}
    <div class="assign">${sortedCoaches().map(co=>{const x=S.svsign.find(y=>y.visit===id&&y.coach===co.id),s=x?x.status:"",can=isAdmin()||co.id===myId();
-     return `<div class="arow">${tok(co,"","")}<span class="seg">${["ja","kanske",""].map(val=>`<button data-s="${val}" data-svco="${esc(co.id)}" class="${s===val?"on":""}" ${can?"":"disabled"}>${val==="ja"?"Med":val==="kanske"?"Kanske":"Nej"}</button>`).join("")}</span></div>`}).join("")}</div>
+     return `<div class="arow ${co.id===myId()?"mine-row":""}">${tok(co,"","")}<span class="seg">${["ja","kanske",""].map(val=>`<button data-s="${val}" data-svco="${esc(co.id)}" class="${s===val?"on":""}" ${can?"":"disabled"}>${val==="ja"?"Med":val==="kanske"?"Kanske":"Nej"}</button>`).join("")}</span></div>`}).join("")}</div>
    <div class="row"><button class="btn ghost" id="editSv" style="margin-right:auto">Redigera</button><button class="btn" data-close>Klar</button></div>`;
-   $("#dlgBody").querySelectorAll("[data-svco]").forEach(b=>b.onclick=async()=>{await setSv(id,b.dataset.svco,b.dataset.s);draw()});
+   $("#dlgBody").querySelectorAll("[data-svco]").forEach(b=>b.onclick=async()=>{if(b.classList.contains("on"))return toast(b.dataset.s?"Redan valt":"Redan valt: inte anmäld");await setSv(id,b.dataset.svco,b.dataset.s);draw()});
    $("#editSv").onclick=()=>svForm(v)};
   open("");draw()}
 
@@ -635,9 +637,9 @@ function compDetail(id){
   const draw=()=>{const url=safeUrl(c.signupUrl);$("#dlgBody").innerHTML=`<div style="--tc:${tc(c.type)}"><span class="tag">${esc(c.type)}</span></div><h2>${esc(c.name)}</h2>
    <div class="meta" style="margin-top:-6px"><span>${esc(range(c))}</span>${c.place?`<span>${esc(c.place)}</span>`:""}${c.org?`<span>${esc(c.org)}</span>`:""}</div>${c.note?`<p class="note" style="margin:0">${esc(c.note)}</p>`:""}
    ${mailBlock(assignFor(id).map(a=>coachById(a.coach)),c.name,"Maila coacherna på tävlingen")}<h3 style="font-size:20px">Vem jobbar?</h3>${isAdmin()?"":`<p class="note" style="margin:-8px 0 0">Du kan ändra din egen rad. Administratörer kan ändra alla.</p>`}<div class="assign">${S.coaches.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(co=>{const a=S.assign.find(x=>x.comp===id&&x.coach===co.id),s=a?a.status:"";
-    return `<div class="arow"><span class="tok" style="--cc:${esc(co.color)};background:transparent"><i>${esc(initials(co.name))}</i>${esc(co.name)}</span><span class="seg">${["ja","kanske",""].map(v=>`<button data-s="${v}" data-co="${esc(co.id)}" class="${s===v?"on":""}" ${isAdmin()||(S.meCoach&&S.meCoach.id===co.id)?"":"disabled"}>${v==="ja"?"Åker":v==="kanske"?"Kanske":"Nej"}</button>`).join("")}</span></div>`}).join("")||'<p class="note">Lägg till coacher under fliken Coacher.</p>'}</div>
+    return `<div class="arow ${co.id===(S.meCoach&&S.meCoach.id)?"mine-row":""}"><span class="tok" style="--cc:${esc(co.color)};background:transparent"><i>${esc(initials(co.name))}</i>${esc(co.name)}</span><span class="seg">${["ja","kanske",""].map(v=>`<button data-s="${v}" data-co="${esc(co.id)}" class="${s===v?"on":""}" ${isAdmin()||(S.meCoach&&S.meCoach.id===co.id)?"":"disabled"}>${v==="ja"?"Åker":v==="kanske"?"Kanske":"Nej"}</button>`).join("")}</span></div>`}).join("")||'<p class="note">Lägg till coacher under fliken Coacher.</p>'}</div>
    <div class="row"><button class="btn ghost" id="editC" style="margin-right:auto">Redigera tävling</button>${url?`<a class="btn ghost" style="text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Anmälda ↗</a>`:""}<button class="btn" data-close>Klar</button></div>`;
-   $("#dlgBody").querySelectorAll("[data-co]").forEach(b=>b.onclick=async()=>{await setAssign(id,b.dataset.co,b.dataset.s);draw()});
+   $("#dlgBody").querySelectorAll("[data-co]").forEach(b=>b.onclick=async()=>{if(b.classList.contains("on"))return toast(b.dataset.s?"Redan valt":"Redan valt: du är inte anmäld");await setAssign(id,b.dataset.co,b.dataset.s);draw()});
    $("#editC").onclick=()=>compForm(c)};
   open("");draw();
 }
