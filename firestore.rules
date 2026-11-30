@@ -50,6 +50,50 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Skolbesök: alla behöriga kan lägga till och ändra, bara admin kan ta bort.
+    match /schoolvisits/{id} {
+      allow read: if isAllowed();
+      allow create, update: if isAllowed();
+      allow delete: if isAdmin();
+    }
+    // Vilka ledare som är med på ett skolbesök: var och en ändrar sin egen rad, admin alla.
+    match /svsign/{signId} {
+      allow read: if isAllowed();
+      allow create, update: if isAllowed() &&
+        signId == request.resource.data.visit + '__' + request.resource.data.coach &&
+        request.resource.data.status in ['ja', 'kanske'] &&
+        (isAdmin() || ownsCoach(request.resource.data.coach));
+      allow delete: if isAllowed() && (isAdmin() || ownsCoach(resource.data.coach));
+    }
+
+    // Ordinarie träningspass: alla läser, bara admin ändrar.
+    match /trainslots/{id} {
+      allow read: if isAllowed();
+      allow write: if isAdmin();
+    }
+    // Undantag för ett enskilt pass: frånvaro, ersättare eller inställt pass.
+    // - En coach kan anmäla sin egen frånvaro och ta bort den igen.
+    // - Vem som helst kan ta en öppen ersättning (bara fältet subCoach, satt till sig själv)
+    //   eller avboka sin egen ersättning.
+    // - Bara admin kan ställa in pass.
+    match /trainex/{id} {
+      allow read: if isAllowed();
+      allow create: if isAllowed() && (isAdmin() || (
+        request.resource.data.get('cancelled', false) == false &&
+        request.resource.data.absent != '' && ownsCoach(request.resource.data.absent) &&
+        request.resource.data.get('subCoach', '') == ''));
+      allow update: if isAdmin() || (isAllowed() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subCoach', 'subAt']) && (
+          (resource.data.subCoach == '' && request.resource.data.subCoach != '' &&
+            request.resource.data.subCoach != resource.data.absent &&
+            ownsCoach(request.resource.data.subCoach)) ||
+          (request.resource.data.subCoach == '' && resource.data.subCoach != '' &&
+            ownsCoach(resource.data.subCoach))
+        ));
+      allow delete: if isAdmin() || (isAllowed() &&
+        resource.data.absent != '' && ownsCoach(resource.data.absent));
+    }
+
     // Senast inloggad: var och en skriver bara sin egen rad, alla behöriga kan läsa.
     match /presence/{uid} {
       allow read: if isAllowed();
