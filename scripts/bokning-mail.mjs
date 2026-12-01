@@ -66,6 +66,8 @@ for (const P of PREFIXES) {
     const b = d.data(), t = b.startAt?.toMillis?.() ?? 0;
     if (b.status !== "booked" || t < now) { if (t < now) await d.ref.update({ reminderSent: true }); continue; }
     if (t - now > 2 * 3600e3) continue;
+    // bokad mindre än ~2,5 h innan: bekräftelsen räcker, ingen separat påminnelse
+    if (t - (Date.parse(b.created) || 0) < 2.5 * 3600e3) { await d.ref.update({ reminderSent: true }); continue; }
     await send(b.email, `${tag}Påminnelse: träning ${b.start} idag`, "Påminnelse om din träning", [`Hej ${esc(b.name.split(" ")[0])}!`, "Välkommen till din träning om ungefär två timmar.", detail(b)], ["Visa bokningen", link(d.id)]);
     await d.ref.update({ reminderSent: true }); sent++;
   }

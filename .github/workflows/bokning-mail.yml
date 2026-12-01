@@ -1,7 +1,7 @@
 name: Bokningsmail
 on:
   schedule:
-    - cron: "*/5 * * * *"   # var 10:e minut (GitHub kan ibland vara några minuter sen)
+    - cron: "*/5 * * * *"   # var 5:e minut (cron-job.org startar den också var 5:e minut)
   workflow_dispatch: {}       # gör att du kan köra den manuellt under Actions
 concurrency: bokning-mail
 jobs:
