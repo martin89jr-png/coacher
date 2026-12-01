@@ -153,7 +153,7 @@ service cloud.firestore {
         request.resource.data.status == 'booked' && request.resource.data.paid == false && request.resource.data.invoiced == false && request.resource.data.consent == true &&
         request.resource.data.confirmSent == false && request.resource.data.reminderSent == false && request.resource.data.cancelSent == false &&
         request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80 &&
-        request.resource.data.birth is string && request.resource.data.birth.matches('(19|20)[0-9]{6}') &&
+        request.resource.data.birth is string && request.resource.data.birth.matches('(19|20)[0-9]{2}') &&
         request.resource.data.email is string && request.resource.data.email.size() <= 120 && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+') &&
         request.resource.data.phone is string && request.resource.data.phone.size() >= 6 && request.resource.data.phone.size() <= 30 &&
         getAfter(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.status == 'booked' &&

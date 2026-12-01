@@ -100,14 +100,14 @@ const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const initials=n=>String(n||"?").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
 const kr=n=>(+n||0).toLocaleString("sv-SE")+" kr";
 const CAT={youth:"Barn & Ungdom (t.o.m. 20 år)",adult:"Vuxen/Senior"};
-const ageOn=(birth,date)=>{const b=new Date(+birth.slice(0,4),+birth.slice(4,6)-1,+birth.slice(6,8)),d=pd(date);let a=d.getFullYear()-b.getFullYear();if(d<new Date(d.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
+const ageOn=(birth,date)=>pd(date).getFullYear()-(+String(birth).slice(0,4));
 const priceFor=(s,c)=>c==="adult"?s.priceAdult:s.priceYouth;
 const catsOf=s=>s.cats||"both";const allowed=s=>catsOf(s)==="both"?["youth","adult"]:[catsOf(s)];
 const priceLine=s=>catsOf(s)==="youth"?`<span class="only">Endast Barn & Ungdom</span> <span class="price">${esc(kr(s.priceYouth))}</span>`:catsOf(s)==="adult"?`<span class="only">Endast Vuxen/Senior</span> <span class="price">${esc(kr(s.priceAdult))}</span>`:`<span class="price">Ungdom ${esc(kr(s.priceYouth))}</span> · <span class="price">Vuxen ${esc(kr(s.priceAdult))}</span>`;
 const INV="Betalning sker via faktura som skickas till den e-post du anger.";
 const mins=(a,b)=>{const f=x=>{const [h,m]=String(x||"0:0").split(":").map(Number);return h*60+m};return f(b)-f(a)};
 const okMail=m=>/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(String(m||"").trim());
-const validBirth=s=>{if(!/^(19|20)\d{6}$/.test(s))return false;const d=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8));return d.getMonth()===+s.slice(4,6)-1&&d<new Date()};
+const validBirth=s=>/^(19|20)\d{2}$/.test(s)&&+s>=1900&&+s<=new Date().getFullYear();
 const token=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,x=>"abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%56]).join("")};
 const S={slots:[],coach:"",hall:"",cat:"",sort:"datum",loaded:false};
 $("#testTag").hidden=!PREFIX;
@@ -138,12 +138,12 @@ function render(){
    <label>Hall<select id="fHall"><option value="">Alla hallar</option>${halls.map(h=>`<option ${S.hall===h?"selected":""}>${esc(h)}</option>`).join("")}</select></label>
    <label>Sortera<select id="fSort"><option value="datum" ${S.sort==="datum"?"selected":""}>Datum</option><option value="pris" ${S.sort==="pris"?"selected":""}>Pris, lägst först</option><option value="tranare" ${S.sort==="tranare"?"selected":""}>Tränare A–Ö</option></select></label></div>
    <p class="count">${l.length} lediga tider</p>${list}`}
-const PRIV=`<details><summary>Så hanterar vi dina uppgifter</summary><p>Ängby SK sparar namn, födelsedatum, mail och telefon för att kunna hantera din bokning, skicka bekräftelse och påminnelse och kontakta dig om tiden ändras. Uppgifterna syns bara för klubbens tränare och tas bort när de inte längre behövs. Du kan när som helst be klubben ta bort dina uppgifter.</p></details>`;
+const PRIV=`<details><summary>Så hanterar vi dina uppgifter</summary><p>Ängby SK sparar namn, födelseår, mail och telefon för att kunna hantera din bokning, skicka bekräftelse och påminnelse och kontakta dig om tiden ändras. Uppgifterna syns bara för klubbens tränare och tas bort när de inte längre behövs. Du kan när som helst be klubben ta bort dina uppgifter.</p></details>`;
 function bookDialog(id,err,vals={}){const s=S.slots.find(x=>x.id===id);if(!s)return;
   open(`<h2>Boka tid</h2><div class="sum"><b>${esc(longDay(s.date))} kl ${esc(s.start)}–${esc(s.end)}</b><span>${esc(s.coachName)} · ${esc(s.hall)}</span><span>${allowed(s).map(c=>`${CAT[c]}: <b>${esc(kr(priceFor(s,c)))}</b>`).join(" · ")}</span><span class="meta">${INV}</span></div>
    ${err?`<p class="err">${esc(err)}</p>`:""}
    <form id="bf"><label>För- och efternamn<input name="name" required autocomplete="name" maxlength="80" value="${esc(vals.name)}"></label>
-   <label>Födelsedatum (ÅÅÅÅMMDD)<input name="birth" required inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="t.ex. 20120314" value="${esc(vals.birth)}"></label>
+   <label>Födelseår (ÅÅÅÅ)<input name="birth" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="t.ex. 2012" value="${esc(vals.birth)}"></label>
    <fieldset class="cat ${allowed(s).length===1?"one":""}"><legend>${allowed(s).length===1?"Den här tiden är bara för":"Bokningen gäller"}</legend>${allowed(s).map(c=>`<label class="catopt"><input type="radio" name="cat" value="${c}" required ${vals.cat===c||allowed(s).length===1?"checked":""}><span><b>${CAT[c]}</b><small>${esc(kr(priceFor(s,c)))}</small></span></label>`).join("")}</fieldset>
    <label>Mail<input name="email" type="email" required autocomplete="email" maxlength="120" value="${esc(vals.email)}"></label>
    <label>Telefon<input name="phone" type="tel" required autocomplete="tel" maxlength="30" value="${esc(vals.phone)}"></label>
@@ -151,7 +151,7 @@ function bookDialog(id,err,vals={}){const s=S.slots.find(x=>x.id===id);if(!s)ret
    <div class="row"><button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Bekräfta bokning</button></div></form>`);
   $("#bf").birth.addEventListener("input",ev=>{const v=ev.target.value.trim();if(validBirth(v)){const c=ageOn(v,s.date)<=20?"youth":"adult";const r=$(`#bf [name=cat][value=${c}]`);if(r)r.checked=true}});
   $("#bf").onsubmit=async e=>{e.preventDefault();const f=e.target,v={cat:(f.querySelector("[name=cat]:checked")||{}).value||"",name:f.name.value.trim(),birth:f.birth.value.trim(),email:f.email.value.trim().toLowerCase(),phone:f.phone.value.trim(),ok:f.ok.checked};
-    if(v.name.length<2)return bookDialog(id,"Skriv ditt namn.",v);if(!validBirth(v.birth))return bookDialog(id,"Födelsedatum ska skrivas ÅÅÅÅMMDD, t.ex. 20120314.",v);
+    if(v.name.length<2)return bookDialog(id,"Skriv ditt namn.",v);if(!validBirth(v.birth))return bookDialog(id,"Skriv bara ditt födelseår med fyra siffror, t.ex. 2012.",v);
     if(!v.cat)return bookDialog(id,"Välj om bokningen gäller Barn & Ungdom eller Vuxen/Senior.",v);
     if(!allowed(s).includes(v.cat))return bookDialog(id,"Den här tiden går inte att boka i den kategorin.",v);
     if(v.cat==="youth"&&ageOn(v.birth,s.date)>20)return bookDialog(id,allowed(s).length===1?"Den här tiden är bara för Barn & Ungdom (t.o.m. 20 år). Välj en annan tid.":"Barn & Ungdom gäller till och med 20 år. Välj Vuxen/Senior.",v);
