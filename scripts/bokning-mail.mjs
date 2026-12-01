@@ -12,7 +12,8 @@ const PREFIXES = (process.env.BOOK_PREFIXES || "test_,").split(",");   // "test_
 const DRY = process.env.DRY_RUN === "1";
 
 if (!process.env.FIREBASE_SERVICE_ACCOUNT || !process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-  console.log("Mailutskick är inte inställt än (saknar hemligheter i GitHub). Hoppar över.");
+  const miss = ["FIREBASE_SERVICE_ACCOUNT", "GMAIL_USER", "GMAIL_APP_PASSWORD"].filter(k => !process.env[k]);
+  console.log("Mailutskick är inte inställt än. Saknade hemligheter i GitHub (Settings → Secrets and variables → Actions → fliken Secrets): " + miss.join(", "));
   process.exit(0);
 }
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
