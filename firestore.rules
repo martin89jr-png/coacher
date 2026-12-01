@@ -100,6 +100,77 @@ service cloud.firestore {
         resource.data.absent != '' && ownsCoach(resource.data.absent));
     }
 
+    // ---------- BOKNING AV INDIVIDUELL TRÄNING ----------
+    // Gäller både den riktiga versionen (bslots/bookings) och testversionen (test_bslots/test_bookings).
+    function bkColFor(slotCol) { return slotCol == 'bslots' ? 'bookings' : 'test_bookings'; }
+    function slColFor(bkCol) { return bkCol == 'bookings' ? 'bslots' : 'test_bslots'; }
+    function canManageSlot(coachId) { return isAllowed() && (isAdmin() || ownsCoach(coachId)); }
+
+    // Bokningsbara tider: alla (även utan inloggning) får läsa, eftersom de inte innehåller personuppgifter.
+    match /{slotCol}/{slotId} {
+      allow read: if slotCol in ['bslots', 'test_bslots'];
+      allow create: if slotCol in ['bslots', 'test_bslots'] &&
+        request.resource.data.status == 'open' && request.resource.data.bookingId == '' &&
+        request.resource.data.startAt is timestamp && request.resource.data.price is number &&
+        canManageSlot(request.resource.data.coach);
+      allow update: if slotCol in ['bslots', 'test_bslots'] && (
+        // tränaren/admin ändrar sin tid
+        canManageSlot(resource.data.coach) ||
+        // en kund bokar en ledig tid (samtidigt som bokningen skapas)
+        (resource.data.status == 'open' && request.time < resource.data.startAt &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'bookingId']) &&
+          request.resource.data.status == 'booked' &&
+          getAfter(/databases/$(database)/documents/$(bkColFor(slotCol))/$(request.resource.data.bookingId)).data.slot == slotId) ||
+        // en kund avbokar (samtidigt som bokningen markeras avbokad)
+        (resource.data.status == 'booked' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'bookingId']) &&
+          request.resource.data.status == 'open' && request.resource.data.bookingId == '' &&
+          getAfter(/databases/$(database)/documents/$(bkColFor(slotCol))/$(resource.data.bookingId)).data.status == 'cancelled_customer')
+      );
+      allow delete: if slotCol in ['bslots', 'test_bslots'] &&
+        resource.data.status != 'booked' && canManageSlot(resource.data.coach);
+    }
+
+    // Bokningar: innehåller personuppgifter.
+    // - Kunden kan bara läsa sin egen bokning via den hemliga länken (dokument-id:t), inte lista andras.
+    // - Inloggade tränare kan se alla bokningar.
+    match /{bkCol}/{bookingId} {
+      allow get: if bkCol in ['bookings', 'test_bookings'];
+      allow list: if bkCol in ['bookings', 'test_bookings'] && isAllowed();
+      allow create: if bkCol in ['bookings', 'test_bookings'] && validNewBooking(bkCol, bookingId);
+      allow update: if bkCol in ['bookings', 'test_bookings'] && (
+        // kunden avbokar via sin länk, före tiden, och anger anledning
+        (resource.data.status == 'booked' && request.time < resource.data.startAt &&
+          request.resource.data.status == 'cancelled_customer' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt']) &&
+          request.resource.data.cancelReason is string &&
+          request.resource.data.cancelReason.size() >= 3 && request.resource.data.cancelReason.size() <= 500) ||
+        // tränaren/admin avbokar eller markerar betald
+        (canManageSlot(resource.data.coach) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt', 'cancelledBy', 'paid']) &&
+          request.resource.data.status in ['booked', 'cancelled_coach'])
+      );
+      allow delete: if bkCol in ['bookings', 'test_bookings'] && isAdmin();
+    }
+
+    function validNewBooking(bkCol, bookingId) {
+      let d = request.resource.data;
+      let sl = getAfter(/databases/$(database)/documents/$(slColFor(bkCol))/$(d.slot)).data;
+      return bookingId.size() >= 20 &&
+        d.keys().hasOnly(['slot', 'slotDate', 'start', 'end', 'hall', 'price', 'coach', 'coachName', 'startAt',
+          'name', 'birth', 'email', 'phone', 'consent', 'status', 'paid', 'created',
+          'confirmSent', 'reminderSent', 'cancelSent', 'cancelReason', 'cancelledAt']) &&
+        d.status == 'booked' && d.paid == false && d.consent == true &&
+        d.confirmSent == false && d.reminderSent == false && d.cancelSent == false &&
+        d.name is string && d.name.size() >= 2 && d.name.size() <= 80 &&
+        d.birth is string && d.birth.matches('^(19|20)[0-9]{6}$') &&
+        d.email is string && d.email.size() <= 120 && d.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        d.phone is string && d.phone.size() >= 6 && d.phone.size() <= 30 &&
+        sl.status == 'booked' && sl.bookingId == bookingId &&
+        d.price == sl.price && d.coach == sl.coach && d.startAt == sl.startAt &&
+        d.slotDate == sl.date && d.start == sl.start && d.hall == sl.hall;
+    }
+
     // Senast inloggad: var och en skriver bara sin egen rad, alla behöriga kan läsa.
     match /presence/{uid} {
       allow read: if isAllowed();

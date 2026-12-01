@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TEST · Ängby SK Coach App</title><meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#1747a6">
+<meta name="apple-mobile-web-app-title" content="Ängby Coach">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a club's coaching roster — calm, sporty, quick to scan on a phone at the hall.
+IDEA: the tournament board pinned in the club room: date blocks, colour-coded event tags, coach tokens.
+PICTURE: the working list itself — month bands with competition cards and coach tokens.
+COLOUR and TYPE: table-blue header field with the white centre line, white cards, orange ball accent; Barlow Condensed + Barlow.
+LAYOUT: header band with tabs, filter bar, month-grouped cards; profile and coach views as tabs.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f6fb,#0b1424);--card:light-dark(#fff,#13203a);--ink:light-dark(#0d1b33,#e8eef9);--mute:light-dark(#5b6b85,#9aabc8);
+--line:light-dark(#dde4ef,#24324f);--blue:#1747a6;--blue2:light-dark(#1747a6,#5d8cf0);--ball:#ff7a1a;
+--ja:#16a34a;--kanske:#e59e0b;--none:light-dark(#94a3b8,#64748b);--soft:light-dark(#eef2f8,#1a2843)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;margin:0;line-height:1.05}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+header{background:var(--blue);color:#fff;position:relative;overflow:hidden;padding:22px max(5vw,16px) 0}
+header::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,255,255,.18)}
+header::after{content:"";position:absolute;right:max(5vw,16px);top:18px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd2ad,var(--ball) 55%,#c4520a);box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.top{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;padding-right:64px}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:4px 0 0;opacity:.85}
+.me{margin-left:auto;font-size:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 14px;color:#fff;min-height:40px}
+nav{position:relative;z-index:1;display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600;opacity:.8;white-space:nowrap}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 60px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font:700 30px/1 "Barlow Condensed",Barlow,system-ui,sans-serif;}
+.stat span{font-size:14px;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar input,.bar select,.f input,.f select,.f textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+.bar input{flex:1 1 220px}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;background:var(--blue2);color:#fff}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px 6px 8px;font-size:14px;display:inline-flex;gap:6px;align-items:center;min-height:36px}
+.chip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.month{font:700 22px "Barlow Condensed",Barlow,system-ui,sans-serif;letter-spacing:.02em;margin:22px 0 10px;display:flex;align-items:center;gap:10px;color:var(--blue2)}
+.month::after{content:"";flex:1;height:2px;background:var(--line)}
+.list{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--tc);border-radius:14px;padding:12px 14px}
+.date{text-align:center;line-height:1}
+.date b{display:block;font:700 30px "Barlow Condensed",Barlow,system-ui,sans-serif}
+.date span{font-size:13px;color:var(--mute);text-transform:lowercase}
+.card h3{font-size:21px;cursor:pointer}
+.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:light-dark(color-mix(in srgb,var(--tc) 80%,#000),color-mix(in srgb,var(--tc) 60%,#fff))}
+.trip{background:color-mix(in srgb,var(--ball) 18%,transparent);color:light-dark(#a3470a,#ffb27a)}
+.tokens{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tok{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;padding:3px 9px 3px 3px;border-radius:999px;background:var(--soft)}
+.tok i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;color:#fff;background:var(--cc)}
+.tok.kanske{background:transparent;border:1.5px dashed var(--kanske)}
+.tok.kanske::after{content:"?";color:var(--kanske)}
+.side{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:132px}
+.status{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.mine{border-radius:10px;min-height:40px;font-weight:600;border:1.5px solid var(--line);background:var(--card);font-size:14px}
+.mine.ja{background:var(--ja);border-color:var(--ja);color:#fff}
+.mine.kanske{background:color-mix(in srgb,var(--kanske) 20%,transparent);border-color:var(--kanske)}
+.anm{border-radius:10px;min-height:36px;font-size:14px;font-weight:600;border:0;background:color-mix(in srgb,var(--blue2) 12%,transparent);color:var(--blue2)}
+.gate h2{color:var(--ink)}.gate{max-width:560px;margin:20px auto}
+nav[hidden],#menuBtn[hidden]{display:none!important}
+#menuBtn{display:none}.navme{display:none}
+@media(max-width:760px){
+  header{padding-top:16px;padding-bottom:12px}header::before{display:none}header::after{top:14px;width:38px;height:38px}
+  header h1{font-size:28px}header p{font-size:14px}.top{padding-right:48px}.top .me{display:none}
+  #menuBtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:18px;font-weight:700;position:relative;z-index:1}
+  #menuBtn .mchev{margin-left:auto;transition:transform .2s}header.open #menuBtn .mchev{transform:rotate(180deg)}
+  .mi{display:grid;gap:4px;width:20px}.mi i{display:block;height:2px;background:#fff;border-radius:2px}
+  nav{display:none;flex-direction:column;gap:2px;margin-top:8px;background:rgba(255,255,255,.08);border-radius:12px;padding:6px;overflow:visible}
+  header.open nav:not([hidden]){display:flex}
+  nav a{border-radius:9px;padding:13px 14px;font-size:17px;opacity:.95}nav a.on{background:#fff;color:var(--blue)}
+  .navme{display:flex;gap:8px;border-top:1px solid rgba(255,255,255,.2);margin-top:6px;padding:10px 4px 4px}
+  .navme button{flex:1;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){#menuBtn .mchev{transition:none}}
+.empty{text-align:center;color:var(--mute);padding:40px 10px;background:var(--card);border:1px dashed var(--line);border-radius:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.coach{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}
+.coach .hd{display:flex;gap:12px;align-items:center}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 18px "Barlow Condensed",Barlow,system-ui,sans-serif;background:var(--cc);flex:none}
+.coach h3{font-size:22px}
+.load{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;display:flex}
+.load span{display:block;height:100%}
+.profile{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;position:sticky;top:12px}
+.pcard .av{width:72px;height:72px;font-size:28px}
+.pcard h2{font-size:32px}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog:focus,dialog:focus-visible{outline:none}
+dialog::backdrop{background:rgba(8,16,32,.55)}
+.dlg{padding:20px;display:grid;gap:14px;max-height:86vh;overflow:auto}
+.dlg h2{font-size:28px}
+.f{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.f label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.f .w{grid-column:1/-1}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.assign{display:grid;gap:6px}
+.arow{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{border:0;background:transparent;padding:8px 12px;min-height:40px;font-size:14px;font-weight:600}
+.seg button.on[data-s=ja]{background:var(--ja);color:#fff}
+.seg button.on[data-s=kanske]{background:var(--kanske);color:#111}
+.seg button.on[data-s=nej]{background:light-dark(#64748b,#94a3b8);color:light-dark(#fff,#0b1424)}
+.arow>.seg{order:2}.nosvar{order:1;margin-left:auto;font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}.arow{flex-wrap:wrap}
+.ans{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}.ans b{font-size:16px;color:var(--ink)}
+.mine.nej{background:light-dark(#eef2f8,#24324f);border-color:light-dark(#94a3b8,#64748b);color:var(--mute)}
+.seg button.on::before{content:"✓ "}
+.arow.mine-row{background:color-mix(in srgb,var(--blue2) 8%,transparent);border-radius:10px;padding-inline:8px}
+.seg button:disabled{cursor:default;opacity:.45}.seg button.on:disabled{opacity:.9}
+.note{font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatches button{width:32px;height:32px;border-radius:50%;border:3px solid transparent}
+.swatches button.on{border-color:var(--ink)}
+.contact{display:grid;gap:2px;font-size:14px}.contact a{color:var(--blue2);text-decoration:none;overflow-wrap:anywhere}.contact a:hover{text-decoration:underline}.mailbox{display:grid;gap:6px}
+.seen{white-space:nowrap}.seen.now{color:var(--ja);font-weight:600}.seen.now::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ja);margin-right:5px;vertical-align:1px}.seen.off{opacity:.8}
+.af{grid-template-columns:1fr;width:min(380px,100%);text-align:left;margin:0 auto}
+.atabs{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px;width:min(380px,100%);margin:0 auto}
+.atabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:10px;min-height:44px;font-weight:600;color:var(--mute)}
+.atabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pw{display:flex;gap:6px}.pw input{flex:1}.eye{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:14px;font-weight:600}
+.linkb.small-l{justify-self:start;padding:4px 0;min-height:36px;font-size:14px}
+.linkb{border:0;background:none;color:var(--blue2);font-weight:600;padding:8px;min-height:40px;text-decoration:underline}
+.aerr{margin:0;background:color-mix(in srgb,#d6336c 12%,transparent);color:light-dark(#a51d4f,#ff9cbf);border-radius:10px;padding:10px 12px;font-size:15px;text-align:left}
+.calwrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.calnav{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}.calnav b{font-size:17px;min-width:0}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.cal-h,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cal-h span{text-align:center;font-size:12px;color:var(--mute);padding:4px 0}
+.cal-d{border:0;background:transparent;border-radius:9px;min-height:46px;padding:4px 2px;display:grid;justify-items:center;align-content:start;gap:3px;font-size:14px}
+.cal-d.out{opacity:.35}.cal-d.tod span{background:var(--blue2);color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+.cal-d.sel{background:var(--soft);box-shadow:inset 0 0 0 2px var(--blue2)}.cal-d i{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.cal-d i b{width:7px;height:7px;border-radius:50%;background:#d6336c}.cal-d i b.ja{background:var(--ja)}.cal-d i b.kanske{background:var(--kanske)}
+.sess{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--tc);border-radius:14px;padding:12px 14px}
+.sess.cancelled{opacity:.6}.sess.cancelled h3{text-decoration:line-through}.sess h3{font-size:20px}
+.stime{text-align:center;line-height:1.1}.stime b{display:block;font:700 22px "Barlow Condensed",Barlow,system-ui,sans-serif}.stime span{font-size:13px;color:var(--mute)}
+.stag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:6px;color:var(--sc);background:color-mix(in srgb,var(--sc) 14%,transparent)}
+.tok.absent{opacity:.55;text-decoration:line-through}.tok em{font-style:normal;font-weight:500;font-size:12px;color:var(--mute)}.tok.sub{box-shadow:inset 0 0 0 1.5px var(--ja)}
+.help{background:color-mix(in srgb,#d6336c 8%,var(--card));border:1px solid color-mix(in srgb,#d6336c 35%,transparent);border-radius:14px;padding:12px 14px;margin-bottom:14px;display:grid;gap:8px}
+.help h3{font-size:20px;color:light-dark(#a51d4f,#ff9cbf)}.hrow{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid color-mix(in srgb,#d6336c 20%,transparent);padding-top:8px}
+.mini{display:grid;gap:6px}.mini>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.month.tday{color:var(--ball)}
+@media(max-width:760px){.calwrap{grid-template-columns:1fr}}
+@media(max-width:600px){.sess{grid-template-columns:56px minmax(0,1fr);gap:10px;padding:12px 10px}.stime b{font-size:19px}.hrow{flex-wrap:wrap}}
+.f label.chip{display:inline-flex;font-weight:500;font-size:15px}.chip input[type=checkbox]{min-height:0;padding:0;width:18px;height:18px;margin:0;accent-color:var(--blue2)}
+.grow{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.grow input[name=name]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:16px;min-height:40px}.grow input[type=color]{width:40px;height:40px;border:0;padding:0;background:none}#gNew{grid-template-columns:44px minmax(0,1fr) auto;border:0}
+@media(max-width:600px){.grow{grid-template-columns:44px minmax(0,1fr) auto}.grow .note{display:none}.grow [data-gdel]{grid-column:2/-1;justify-self:start}}
+.wkgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:start}
+.wkcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:6px;min-height:120px;align-content:start}
+.wkcol.tday{box-shadow:inset 0 0 0 2px var(--ball)}
+.wkh{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 6px;border-bottom:1px solid var(--line)}.wkh b{font:700 17px "Barlow Condensed",Barlow,system-ui,sans-serif}.wkh span{font-size:13px;color:var(--mute)}
+.wkcol.tday .wkh b{color:var(--ball)}.wkempty{color:var(--mute);text-align:center;padding:10px 0}
+.csess{width:100%;display:grid;gap:2px;text-align:left;border:0;border-left:5px solid var(--gc);border-radius:10px;padding:7px 8px;background:color-mix(in srgb,var(--gc) 13%,var(--card));color:var(--ink);font-size:13px;line-height:1.25}
+.csess:hover{background:color-mix(in srgb,var(--gc) 22%,var(--card))}.csess.me{box-shadow:inset 0 0 0 2px var(--gc)}
+.csess.cancelled{opacity:.5}.csess.cancelled .cg{text-decoration:line-through}
+.ct{font-weight:700;font-variant-numeric:tabular-nums}.cg{font-size:14px;overflow-wrap:anywhere}.ch{color:var(--mute);font-size:12px}
+.cc{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.cc i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--cc);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}.cc em{font-size:12px;color:var(--mute)}
+.csess .stag{font-size:11px;padding:1px 6px;justify-self:start;margin-top:3px}
+.dstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dbtn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 2px;display:grid;justify-items:center;gap:2px;min-height:64px}
+.dbtn span{font-size:12px;color:var(--mute)}.dbtn b{font-size:18px}.dbtn i{display:flex;gap:2px;height:6px}.dbtn u{width:6px;height:6px;border-radius:50%;display:block}
+.dbtn.on{background:var(--blue2);border-color:var(--blue2)}.dbtn.on span,.dbtn.on b{color:#fff}.dbtn.tday:not(.on){box-shadow:inset 0 0 0 2px var(--ball)}
+.wknarrow{display:none}
+@media(max-width:900px){.wkwide{display:none}.wknarrow{display:block}}
+.sess{border-left-color:var(--tc)}.dlg>.sess{margin:0}
+.psec{font-size:24px;margin:26px 0 10px}
+.pdays{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.pday{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px;align-content:start}.pday>b{font:700 18px "Barlow Condensed",Barlow,system-ui,sans-serif}
+.pslot{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border-left:5px solid var(--gc);background:color-mix(in srgb,var(--gc) 12%,var(--card));border-radius:8px;padding:6px 8px;font-size:14px}.pslot .pt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.pslot small{color:var(--mute);font-size:13px}
+.pgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pg{display:grid;gap:3px;border-left:6px solid var(--gc);background:color-mix(in srgb,var(--gc) 12%,var(--card));border-radius:12px;padding:10px 12px}.pg b{font-size:17px}.pg span{font-size:14px;color:var(--mute)}
+.gfbar{display:flex;gap:10px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
+.gfsel{position:relative;display:flex;align-items:center;flex:0 1 320px}.gfsel .dot{position:absolute;left:12px;background:var(--gc);pointer-events:none}
+.gfsel select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px 10px 30px;font-size:16px;min-height:44px}
+@media(max-width:600px){.bar>#manGroups,.bar>#addSlot{grid-column:auto}.gfsel{flex:1 1 auto}}
+.bar>#cq{flex:1 1 260px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+.clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:8px;align-items:start}
+.crow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.cav{width:44px;height:44px;border-radius:50%;border:0;background:var(--cc);color:#fff;font:700 16px "Barlow Condensed",Barlow,system-ui,sans-serif}
+.cname{border:0;background:none;padding:0;font-weight:700;font-size:17px;text-align:left;color:var(--ink)}.cname:hover{text-decoration:underline}
+.cinfo .note{font-size:13.5px}.cinfo .contact{margin-top:4px}.cact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.crow{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:8px}.cav{width:40px;height:40px}.cact [data-cf2]{display:none}.cinfo .note{font-size:13px}}
+.betabadge{display:inline-block;background:var(--ball);color:#fff;font-weight:700;font-size:12px;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:2px}
+.beta{background:color-mix(in srgb,var(--ball) 14%,var(--card));border:1px solid color-mix(in srgb,var(--ball) 45%,transparent);border-radius:12px;padding:10px 14px;font-weight:600;margin-bottom:12px}
+.publink{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px}.publink a{color:var(--blue2);font-weight:600;overflow-wrap:anywhere}
+.bkwho{margin-top:8px;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5}.bkwho a{color:var(--blue2)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:6px}.scard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.scard h3{font-size:19px;margin-bottom:10px}
+.sbar{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr) 30px;gap:8px;align-items:center;font-size:14px;margin:5px 0}.sbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sbar i{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.sbar u{display:block;height:100%;background:var(--blue2);border-radius:6px}.sbar b{text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile{grid-template-columns:1fr}.pcard{position:static}}
+@media(max-width:600px){.arow>.seg{display:flex;width:100%}.arow>.seg button{flex:1}.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stat{padding:8px 6px;text-align:center}.stat b{font-size:24px}.stat span{font-size:12px;line-height:1.2;display:block}.bar{display:grid;grid-template-columns:1fr 1fr}.bar>input,.bar>#sort,.bar>.btn,.bar>h2{grid-column:1/-1}header{padding-top:16px}nav{margin-top:12px}.card{grid-template-columns:52px minmax(0,1fr)}.side{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;min-width:0}.side>*{flex:1 1 auto}.status{justify-content:flex-start;flex-basis:100%}.f{grid-template-columns:1fr}.top{padding-right:56px}.me{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Ängby SK Coach App</h1><p>Tävlingar, Träningar, Grupper <span class="betabadge">TESTVERSION</span></p></div>
+    <button class="me" id="meBtn" hidden>Vem är du?</button><button class="me" id="outBtn" hidden style="margin-left:0">Logga ut</button>
+  </div>
+  <button type="button" id="menuBtn" aria-expanded="false" aria-controls="nav" hidden><span class="mi" aria-hidden="true"><i></i><i></i><i></i></span><span id="menuCur">Tävlingar</span><span class="mchev" aria-hidden="true">▾</span></button>
+  <nav id="nav"><a href="#tavlingar" data-v="tavlingar">Tävlingar</a><a href="#traningar" data-v="traningar">Träningar</a><a href="#skolbesok" data-v="skolbesok">Skolbesök</a><a href="#bokningar" data-v="bokningar">Bokningar</a><a href="#coacher" data-v="coacher">Coacher</a><a href="#profil" data-v="profil">Min profil</a><a href="#admin" data-v="admin" id="adminTab" hidden>Admin</a><div class="navme"><button type="button" id="meBtn2">Min koppling</button><button type="button" id="outBtn2">Logga ut</button></div></nav>
+</header>
+<main id="main"><div class="empty">Laddar…</div></main>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,writeBatch,Timestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {firebaseConfig} from "../firebase-config.js";
+window.BOOK_PREFIX="test_";
+{
+const TYPES={"Mästerskap":"#d6336c","Sweden Tour Pro":"#0b8a9e","Sweden Tour Star":"#0b8a9e","Sweden Tour GP":"#0b8a9e","SBTF-tävling":"#9c36b5","Serie":"#e8590c","Nationell Tävling":"#1c6fd6","Regional tävling":"#4c6ef5","Distrikt":"#2f9e44","WTT":"#d9a400","Övrigt":"#7b8798"};
+const COLORS=["#1747a6","#e8590c","#2f9e44","#c2255c","#7048e8","#0b8a9e","#b08800","#5c940d","#d9480f","#495057","#1098ad","#ae3ec9"];
+const MON=["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
+const ST={ja:"Bemannad",kanske:"Preliminär","":"Ingen coach"};
+const S={role:"",allowed:[],presence:[],bslots:[],bookings:[],bkTab:"tider",bkStatus:"",schoolvisits:[],svsign:[],trainslots:[],trainex:[],groups:[],groupF:"",day:"",svMonth:"",svDay:"",week:"",comps:[],coaches:[],assign:[],view:"tavlingar",q:"",sort:"datum",coachF:"",typeF:"",statusF:"all",showPast:false,myId:null,meCoach:null,profileId:null,canWrite:true,loaded:false};
+let db=null,fs=null,auth=null,unsubs=[];
+const mkDb=()=>({collection:name=>({onSnapshot:(f,e)=>onSnapshot(collection(fs,name),f,e),
+  doc:id=>{const r=id?doc(fs,name,id):doc(collection(fs,name));return{id:r.id,set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r)}}})});
+const isAdmin=()=>S.role==="admin";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https:\/\//i.test(String(u||""))?String(u):"";
+const initials=n=>String(n||"?").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+const tc=t=>TYPES[t]||TYPES["Övrigt"];
+const today=new Date().toISOString().slice(0,10);
+const fmtDay=d=>{if(!d)return "";const x=new Date(d+"T12:00");return x.getDate()+" "+MON[x.getMonth()].slice(0,3)};
+const range=c=>c.end&&c.end!==c.start?fmtDay(c.start)+"–"+fmtDay(c.end):fmtDay(c.start);
+function toast(m){const t=$("#toast"),d=$("#dlg");const host=d.open?d:document.body;if(t.parentNode!==host)host.appendChild(t);t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2200)}
+const coachById=id=>S.coaches.find(c=>c.id===id);
+const okMail=m=>/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(String(m||"").trim());
+const telHref=t=>String(t||"").replace(/[^\d+]/g,"");
+const openContact=new Set();
+function contactToggle(c){const has=okMail(c.email)||String(c.phone||"").trim();if(!has)return `<div class="note">Inga kontaktuppgifter</div>`;
+  const open=openContact.has(c.id);
+  return `${open?contact(c):""}<button type="button" class="linkb small-l" data-contact="${esc(c.id)}" aria-expanded="${open}">${open?"Dölj kontaktuppgifter":"Visa kontaktuppgifter"}</button>`}
+function contact(c){const m=okMail(c.email)?c.email.trim():"",t=String(c.phone||"").trim();if(!m&&!t)return "";
+  return `<div class="contact">${m?`<a href="mailto:${esc(m)}">✉ ${esc(m)}</a>`:""}${t?`<a href="tel:${esc(telHref(t))}">☎ ${esc(t)}</a>`:""}</div>`}
+function answerSummary(ans){const c={ja:0,kanske:0,nej:0};ans.forEach(a=>{if(c[a.status]!=null)c[a.status]++});const none=S.coaches.length-ans.length;
+  return `<div class="ans"><span><b style="color:var(--ja)">${c.ja}</b> åker</span><span><b style="color:var(--kanske)">${c.kanske}</b> kanske</span><span><b>${c.nej}</b> kan inte</span><span><b>${Math.max(0,none)}</b> ej svar</span></div>`}
+function remindRow(ans,subject,body){const answered=new Set(ans.map(a=>a.coach));const left=S.coaches.filter(c=>!answered.has(c.id));if(!left.length)return "";
+  const ms=left.map(c=>okMail(c.email)?c.email.trim():"").filter(Boolean);if(!ms.length)return "";
+  return `<div class="row" style="justify-content:flex-start"><a class="btn small ghost" style="text-decoration:none;display:inline-grid;place-items:center" href="mailto:${esc(ms.join(","))}?subject=${esc(encodeURIComponent(subject))}&body=${esc(encodeURIComponent(body))}">✉ Påminn de som ej svarat (${ms.length})</a></div>`}
+function mailBlock(list,subject,label){const ms=[...new Set(list.map(c=>okMail(c.email)?c.email.trim():"").filter(Boolean))];
+  const miss=list.filter(c=>!okMail(c.email)).map(c=>c.name);
+  if(!list.length)return "";
+  return `<div class="mailbox"><div class="row" style="justify-content:flex-start">${ms.length?`<a class="btn small" style="text-decoration:none;display:inline-grid;place-items:center" href="mailto:${esc(ms.join(","))}?subject=${esc(encodeURIComponent(subject))}">✉ ${esc(label)} (${ms.length})</a><button type="button" class="btn small ghost" data-copy="${esc(ms.join(", "))}">Kopiera adresser</button>`:`<span class="note">Ingen har lagt in mailadress ännu.</span>`}</div>${ms.length&&miss.length?(miss.length>5?`<details class="note"><summary>${miss.length} coacher saknar mail</summary>${esc(miss.join(", "))}</details>`:`<div class="note">Saknar mail: ${esc(miss.join(", "))}</div>`):""}</div>`}
+const assignFor=cid=>S.assign.filter(a=>a.comp===cid&&a.status!=="nej"&&coachById(a.coach));
+const answersFor=cid=>S.assign.filter(a=>a.comp===cid&&coachById(a.coach));
+function compStatus(cid){const a=assignFor(cid);return a.some(x=>x.status==="ja")?"ja":a.length?"kanske":""}
+function myStatus(cid){if(!S.meCoach)return "";const a=S.assign.find(x=>x.comp===cid&&x.coach===S.meCoach.id);return a?a.status:""}
+
+/* ---------- data ---------- */
+let lastMark=0;
+function markSeen(){if(!fs||!S.myId||Date.now()-lastMark<30*60e3)return;lastMark=Date.now();
+  setDoc(doc(fs,"presence",S.myId),{email:S.myEmail,lastSeen:new Date().toISOString()}).catch(()=>{})}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.loaded)markSeen()});
+function seenText(iso){if(!iso)return "";const d=new Date(iso),now=new Date(),min=(now-d)/6e4;
+  if(min<15)return "Inloggad nu";
+  const t=d.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"});
+  const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate());const dd=Math.round((day(now)-day(d))/864e5);
+  if(dd===0)return "Senast inloggad idag "+t;if(dd===1)return "Senast inloggad igår "+t;
+  return "Senast inloggad "+d.getDate()+" "+MON[d.getMonth()].slice(0,3)+(d.getFullYear()!==now.getFullYear()?" "+d.getFullYear():"")}
+const seenByUid=uid=>{const p=uid&&S.presence.find(x=>x.id===uid);return p?p.lastSeen:""};
+const seenByEmail=em=>{const p=S.presence.find(x=>x.email===em);return p?p.lastSeen:""};
+function seenLine(c){if(!c.userId)return `<span class="seen off">Inte inloggad ännu</span>`;const t=seenText(seenByUid(c.userId));
+  return `<span class="seen ${t==="Inloggad nu"?"now":""}">${esc(t||"Kopplad")}</span>`}
+function gate(html){$("#nav").hidden=true;$("#menuBtn").hidden=true;$("#main").innerHTML=`<div class="empty gate" style="display:grid;gap:12px;justify-items:center">${html}</div>`}
+const LS="coacher-login-email";
+const lsGet=()=>{try{return localStorage.getItem(LS)||""}catch(e){return ""}},lsSet=v=>{try{v?localStorage.setItem(LS,v):localStorage.removeItem(LS)}catch(e){}};
+const backUrl=()=>({url:location.origin+location.pathname});
+const AUTHERR={"auth/invalid-credential":"Fel mailadress eller lösenord.","auth/wrong-password":"Fel mailadress eller lösenord.","auth/user-not-found":"Fel mailadress eller lösenord.",
+  "auth/invalid-email":"Mailadressen ser inte rätt ut.","auth/email-already-in-use":"Det finns redan ett konto för den adressen. Logga in, eller tryck Glömt lösenord för att välja ett nytt.",
+  "auth/weak-password":"Lösenordet måste ha minst 8 tecken.","auth/too-many-requests":"För många försök. Vänta en stund och försök igen.","auth/network-request-failed":"Ingen internetanslutning.",
+  "auth/quota-exceeded":"Gränsen för antal mail i dag är nådd. Försök igen i morgon eller logga in med Google.","auth/operation-not-allowed":"Inloggning med lösenord är inte påslagen i Firebase (Authentication → Sign-in method → Email/Password)."};
+const authMsg=e=>AUTHERR[e&&e.code]||("Något gick fel ("+(e&&e.code||"okänt")+")");
+const pwField=(n,lbl,ac)=>`<label>${lbl}<span class="pw"><input name="${n}" type="password" required minlength="8" autocomplete="${ac}"><button type="button" class="eye" data-eye aria-label="Visa lösenord">Visa</button></span></label>`;
+function authForm(mode,msg){
+  const em=esc(lsGet());
+  const tabs=`<div class="atabs"><button type="button" data-mode="in" class="${mode==="in"?"on":""}">Logga in</button><button type="button" data-mode="new" class="${mode==="new"?"on":""}">Första gången</button></div>`;
+  const err=msg?`<p class="aerr">${esc(msg)}</p>`:"";
+  let body="";
+  if(mode==="in")body=`<form id="inF" class="f af">${err}<label>Mailadress<input name="em" type="email" required autocomplete="username" value="${em}"></label>${pwField("pw","Lösenord","current-password")}<button class="btn">Logga in</button><button type="button" class="linkb" data-mode="reset">Glömt lösenord?</button></form>`;
+  if(mode==="new")body=`<form id="newF" class="f af">${err}<p class="note" style="margin:0">Använd samma mailadress som administratören har lagt in. Välj ett lösenord med minst 8 tecken.</p><label>Mailadress<input name="em" type="email" required autocomplete="username" value="${em}"></label>${pwField("pw","Välj lösenord","new-password")}${pwField("pw2","Upprepa lösenord","new-password")}<button class="btn">Skapa konto</button></form>`;
+  if(mode==="reset")body=`<form id="resetF" class="f af">${err}<p class="note" style="margin:0">Skriv din mailadress så skickar vi en länk där du väljer ett nytt lösenord.</p><label>Mailadress<input name="em" type="email" required autocomplete="username" value="${em}"></label><button class="btn">Skicka länk</button><button type="button" class="linkb" data-mode="in">Tillbaka till inloggning</button></form>`;
+  gate(`<h2 style="font-size:30px">${mode==="reset"?"Nytt lösenord":"Logga in"}</h2>${mode==="reset"?"":tabs}${body}<p class="note" style="margin:6px 0 0">eller</p><button class="btn ghost" id="loginBtn">Logga in med Google</button>`);
+  const g=$("#main");
+  g.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>authForm(b.dataset.mode));
+  g.querySelectorAll("[data-eye]").forEach(b=>b.onclick=()=>{const i=b.previousElementSibling;i.type=i.type==="password"?"text":"password";b.textContent=i.type==="password"?"Visa":"Dölj"});
+  const busy=(f,on)=>{const b=f.querySelector(".btn");if(b)b.disabled=on};
+  const f=g.querySelector("form");
+  f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),em=String(fd.get("em")||"").trim().toLowerCase();if(!okMail(em))return authForm(mode,"Mailadressen ser inte rätt ut.");lsSet(em);busy(f,true);
+    try{
+      if(mode==="in")await signInWithEmailAndPassword(auth,em,fd.get("pw"));
+      if(mode==="new"){if(fd.get("pw")!==fd.get("pw2")){busy(f,false);return authForm("new","Lösenorden är inte likadana.")}
+        const c=await createUserWithEmailAndPassword(auth,em,fd.get("pw"));try{await sendEmailVerification(c.user,backUrl())}catch(err){}}
+      if(mode==="reset"){await sendPasswordResetEmail(auth,em,backUrl());
+        gate(`<h2 style="font-size:28px">Kolla din mail</h2><p>Om det finns ett konto för <b>${esc(em)}</b> har vi skickat en länk där du väljer ett nytt lösenord.</p><p class="note">Hittar du inget mail? Titta i skräpposten och under fliken Övrigt. Mailet kommer från noreply@coacher-angby.firebaseapp.com.</p><button class="btn" id="backBtn">Till inloggningen</button>`);
+        $("#backBtn").onclick=()=>authForm("in")}
+    }catch(err){busy(f,false);authForm(mode,authMsg(err))}};
+  $("#loginBtn").onclick=async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+    try{await signInWithPopup(auth,p)}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")signInWithRedirect(auth,p);else if(e.code!=="auth/popup-closed-by-user")authForm(mode,authMsg(e))}};
+}
+function verifyScreen(u,msg){
+  gate(`<h2 style="font-size:28px">Bekräfta din mailadress</h2><p>Vi har skickat ett mail till <b>${esc(u.email)}</b>. Klicka på länken i mailet och kom sedan tillbaka hit.</p>${msg?`<p class="aerr">${esc(msg)}</p>`:""}<p class="note">Hittar du inget mail? Titta i skräpposten och under fliken Övrigt. Mailet kommer från noreply@coacher-angby.firebaseapp.com.</p>
+   <button class="btn" id="vDone">Jag har bekräftat</button><div class="row" style="justify-content:center"><button class="btn ghost small" id="vAgain">Skicka mailet igen</button><button class="btn ghost small" id="vOut">Byt konto</button></div>`);
+  $("#vDone").onclick=async()=>{try{await u.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);start(auth.currentUser)}else verifyScreen(u,"Adressen är inte bekräftad än. Klicka på länken i mailet först.")}catch(e){verifyScreen(u,authMsg(e))}};
+  $("#vAgain").onclick=async()=>{try{await sendEmailVerification(u,backUrl());toast("Mailet är skickat igen")}catch(e){verifyScreen(u,authMsg(e))}};
+  $("#vOut").onclick=()=>signOut(auth);
+}
+function init(){
+  if(!firebaseConfig||!firebaseConfig.apiKey||firebaseConfig.apiKey.startsWith("KLISTRA")){gate('<h2 style="font-size:28px">Nästan klart!</h2><p>Fyll i Firebase-uppgifterna i <b>firebase-config.js</b> (se README).</p>');return}
+  const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getFirestore(app);db=mkDb();
+  onAuthStateChanged(auth,async u=>{
+    unsubs.forEach(f=>f());unsubs=[];S.loaded=false;S.comps=[];S.coaches=[];S.assign=[];S.role="";
+    $("#outBtn").hidden=!u;$("#meBtn").hidden=true;$("#adminTab").hidden=true;
+    if(!u){authForm(lsGet()?"in":"new");return}
+    if(!u.emailVerified){try{await u.reload()}catch(e){}if(auth.currentUser&&auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true)}else{verifyScreen(u);return}}
+    start(auth.currentUser);
+  });
+}
+async function start(u){
+  {
+    unsubs.forEach(f=>f());unsubs=[];S.loaded=false;
+    $("#outBtn").hidden=false;
+    S.myId=u.uid;S.myEmail=(u.email||"").toLowerCase();
+    let ok=null;try{ok=await getDoc(doc(fs,"allowed",S.myEmail))}catch(e){ok=null}
+    if(!ok||!ok.exists()){gate(`<h2 style="font-size:28px">Ingen behörighet</h2><p>Kontot <b>${esc(S.myEmail)}</b> har inte tillgång ännu. Be en administratör lägga till din mailadress.</p>`);return}
+    S.role=ok.data().role||"coach";$("#meBtn").hidden=false;$("#adminTab").hidden=!isAdmin();
+    $("#nav").hidden=false;$("#menuBtn").hidden=false;$("#main").innerHTML='<div class="empty">Laddar tävlingar…</div>';
+    const timer=setTimeout(()=>{if(!S.loaded)gate('Det går inte att nå listan just nu. Försök igen om en stund.')},10000);
+    const onErr=e=>{clearTimeout(timer);toast("Kunde inte läsa data ("+e.code+")")};
+    const sub=(name,key)=>unsubs.push(db.collection(name).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;clearTimeout(timer);resolveMe();render()},onErr));
+    sub("comps","comps");sub("coaches","coaches");sub("assign","assign");sub("presence","presence");sub("schoolvisits","schoolvisits");sub("svsign","svsign");sub("trainslots","trainslots");sub((window.BOOK_PREFIX||"")+"bslots","bslots");sub((window.BOOK_PREFIX||"")+"bookings","bookings");sub("groups","groups");sub("trainex","trainex");if(isAdmin())sub("allowed","allowed");
+    markSeen();
+  }
+}
+function resolveMe(){
+  S.meCoach=S.coaches.find(c=>S.myId&&c.userId===S.myId)||null;
+  $("#meBtn").textContent=S.meCoach?"Inloggad som "+S.meCoach.name:"Vem är du?";
+}
+async function w(fn,ok){
+  try{await fn();if(ok)toast(ok);return true}catch(e){toast(e&&e.code==="permission-denied"?"Du har inte behörighet att göra det":"Det gick inte att spara ("+(e&&e.code||"fel")+")");return false}
+}
+async function setAssign(compId,coachId,status){
+  const ref=db.collection("assign").doc(compId+"__"+coachId);
+  if(!status)return w(()=>ref.delete());
+  return w(()=>ref.set({comp:compId,coach:coachId,status,by:S.myEmail||"",at:new Date().toISOString()}));
+}
+
+/* ---------- views ---------- */
+function filtered(){
+  let l=S.comps.slice();
+  if(!S.showPast)l=l.filter(c=>(c.end||c.start||"")>=today);
+  const q=S.q.toLowerCase().trim();
+  if(q)l=l.filter(c=>[c.name,c.place,c.org,c.type].join(" ").toLowerCase().includes(q)||assignFor(c.id).some(a=>coachById(a.coach).name.toLowerCase().includes(q)));
+  if(S.coachF){const cf=S.coachF==="__mine"?myId():S.coachF;l=l.filter(c=>assignFor(c.id).some(a=>a.coach===cf))}
+  if(S.typeF)l=l.filter(c=>c.type===S.typeF);
+  if(S.statusF!=="all")l=l.filter(c=>compStatus(c.id)===S.statusF);
+  const ord={ja:0,kanske:1,"":2};
+  const by={datum:(a,b)=>(a.start||"").localeCompare(b.start||""),namn:(a,b)=>(a.name||"").localeCompare(b.name||"","sv"),
+    status:(a,b)=>ord[compStatus(a.id)]-ord[compStatus(b.id)]||by.datum(a,b),antal:(a,b)=>assignFor(b.id).length-assignFor(a.id).length||by.datum(a,b)};
+  return l.sort(by[S.sort]);
+}
+function tokens(cid){
+  return assignFor(cid).sort((a,b)=>(a.status>b.status?1:-1)).map(a=>{const c=coachById(a.coach);
+    return `<span class="tok ${a.status}" style="--cc:${esc(c.color||"#1747a6")}"><i>${esc(initials(c.name))}</i>${esc(c.name)}</span>`}).join("");
+}
+function card(c){
+  const st=compStatus(c.id),my=myStatus(c.id),url=safeUrl(c.signupUrl);
+  return `<article class="card" style="--tc:${tc(c.type)}">
+   <div class="date"><b>${c.start?new Date(c.start+"T12:00").getDate():"?"}</b><span>${c.start?MON[new Date(c.start+"T12:00").getMonth()].slice(0,3):""}</span></div>
+   <div><h3 data-open="${esc(c.id)}" tabindex="0" role="button">${esc(c.name)}</h3>
+    <div class="meta"><span class="tag">${esc(c.type||"Övrigt")}</span>${c.trip?`<span class="tag trip">Klubbresa${c.trip==="kanske"?"?":""}</span>`:""}<span>${esc(range(c))}</span>${c.place?`<span>${esc(c.place)}</span>`:""}${c.org?`<span>${esc(c.org)}</span>`:""}${c.deadline?`<span>Sista anm. ${esc(fmtDay(c.deadline))}</span>`:""}</div>
+    <div class="tokens">${tokens(c.id)}</div></div>
+   <div class="side"><div class="status"><span class="dot" style="background:var(--${st||"none"})"></span>${ST[st]}</div>
+    <button class="mine ${my}" data-mine="${esc(c.id)}">${my==="ja"?"✓ Jag åker":my==="kanske"?"? Kanske":my==="nej"?"✕ Kan inte":"+ Svara"}</button>
+    ${url?`<a class="anm" style="display:grid;place-items:center;text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">ANMÄLDA ↗</a>`:`<button class="anm" data-anm="${esc(c.id)}">ANMÄLDA</button>`}</div></article>`;
+}
+function listView(){
+  const l=filtered(),all=S.comps.filter(c=>(c.end||c.start||"")>=today);
+  const n={ja:0,kanske:0,"":0};all.forEach(c=>n[compStatus(c.id)]++);
+  let out=`<div class="stats"><div class="stat"><b>${all.length}</b><span>kommande tävlingar</span></div><div class="stat"><b style="color:var(--ja)">${n.ja}</b><span>bemannade</span></div><div class="stat"><b style="color:var(--kanske)">${n.kanske}</b><span>preliminära</span></div><div class="stat"><b>${n[""]}</b><span>utan coach</span></div></div>
+  <div class="bar"><input id="q" type="search" placeholder="Sök tävling, ort, arrangör eller coach" value="${esc(S.q)}" aria-label="Sök">
+   <select id="sort" aria-label="Sortera"><option value="datum">Sortera: datum</option><option value="namn">Sortera: tävling A–Ö</option><option value="status">Sortera: status</option><option value="antal">Sortera: antal coacher</option></select>
+   <select id="statusF" aria-label="Status"><option value="all">Alla statusar</option><option value="ja">Bemannad</option><option value="kanske">Preliminär</option><option value="">Ingen coach</option></select>
+   <select id="typeF" aria-label="Tävlingstyp"><option value="">Alla typer</option>${[...new Set(S.comps.map(c=>c.type).filter(Boolean))].sort().map(t=>`<option>${esc(t)}</option>`).join("")}</select>
+   <button class="btn" id="addComp">+ Ny tävling</button></div>
+  <div class="gfbar"><label class="gfsel" style="--gc:${esc(S.coachF&&S.coachF!=="__mine"?((coachById(S.coachF)||{}).color||"transparent"):"transparent")}"><span class="dot"></span><select id="coachSel" aria-label="Visa coach"><option value="">Alla coacher</option>${S.meCoach?`<option value="__mine" ${S.coachF==="__mine"?"selected":""}>Mina tävlingar</option>`:""}<optgroup label="Coacher">${sortedCoaches().map(c=>`<option value="${esc(c.id)}" ${S.coachF===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup></select></label>${S.coachF?`<button class="linkb" data-cf="">Visa alla</button>`:""}
+   <label class="chip"><input type="checkbox" id="past" ${S.showPast?"checked":""}> Visa passerade</label></div>
+  <div class="legend"><span><span class="dot" style="background:var(--ja)"></span>Bemannad = minst en coach klar</span><span><span class="dot" style="background:var(--kanske)"></span>Preliminär = bara "kanske"</span><span>Streckad ring = kanske</span></div>`;
+  if(!S.comps.length)return out+`<div class="empty">Inga tävlingar ännu. Lägg till den första med "+ Ny tävling".</div>`;
+  if(!l.length)return out+`<div class="empty">Inga tävlingar matchar filtret.</div>`;
+  if(S.sort==="datum"){const g=[];l.forEach(c=>{const k=(c.start||"").slice(0,7);if(!g.length||g[g.length-1].k!==k)g.push({k,items:[]});g[g.length-1].items.push(c)});
+    out+=g.map(({k,items})=>`<h2 class="month">${k?MON[+k.slice(5,7)-1][0].toUpperCase()+MON[+k.slice(5,7)-1].slice(1)+" "+k.slice(0,4):"Utan datum"}</h2><div class="list">${items.map(card).join("")}</div>`).join("")}
+  else out+=`<div class="list">${l.map(card).join("")}</div>`;
+  return out;
+}
+function coachView(){
+  const q=(S.cq||"").toLowerCase().trim();
+  const list=sortedCoaches().filter(c=>!q||c.name.toLowerCase().includes(q)||(c.email||"").toLowerCase().includes(q));
+  return `<div class="bar"><h2 style="font-size:30px;flex:1">Coacher <span class="note" style="font:500 16px Barlow,system-ui,sans-serif">${S.coaches.length} st</span></h2><button class="btn" id="addCoach">+ Ny coach</button></div>
+  ${S.coaches.length?`<div style="margin:-4px 0 12px">${mailBlock(S.coaches,"Till alla coacher","Maila alla coacher")}</div>
+  <div class="bar"><input id="cq" type="search" placeholder="Sök coach" value="${esc(S.cq||"")}" aria-label="Sök coach"></div>
+  ${list.length?`<div class="clist">${list.map(c=>{
+    const mine=S.assign.filter(a=>a.coach===c.id&&a.status!=="nej"&&S.comps.some(x=>x.id===a.comp&&(x.end||x.start||"")>=today));
+    const ja=mine.filter(a=>a.status==="ja").length,k=mine.length-ja,open=openContact.has(c.id),has=okMail(c.email)||String(c.phone||"").trim();
+    return `<div class="crow" style="--cc:${esc(c.color)}"><button type="button" class="cav" data-prof="${esc(c.id)}" aria-label="Visa profil för ${esc(c.name)}">${esc(initials(c.name))}</button>
+     <div class="cinfo"><button type="button" class="cname" data-prof="${esc(c.id)}">${esc(c.name)}</button><div class="note">${seenLine(c)} · <b style="color:var(--ja)">${ja}</b> klara · <b style="color:var(--kanske)">${k}</b> kanske</div>${open?contact(c):""}</div>
+     <div class="cact">${has?`<button type="button" class="btn small ghost" data-contact="${esc(c.id)}" aria-expanded="${open}">${open?"Dölj":"Kontakt"}</button>`:""}<button type="button" class="btn small ghost" data-cf2="${esc(c.id)}">Tävlingar</button></div></div>`}).join("")}</div>`:`<div class="empty">Ingen coach matchar sökningen.</div>`}`:`<div class="empty">Inga coacher ännu.</div>`}`;
+}
+function profileView(){
+  const c=coachById(S.profileId)||S.meCoach;
+  if(!c)return `<div class="empty"><h2 style="font-size:28px;margin-bottom:8px">Välj vem du är</h2><p>Koppla dig till en coach så samlas dina tävlingar här.</p><button class="btn" id="pickMe">Välj eller skapa min profil</button></div>`;
+  const isMe=S.meCoach&&S.meCoach.id===c.id;
+  const mine=S.assign.filter(a=>a.coach===c.id&&a.status!=="nej").map(a=>({a,comp:S.comps.find(x=>x.id===a.comp)})).filter(x=>x.comp).sort((x,y)=>(x.comp.start||"").localeCompare(y.comp.start||""));
+  const up=mine.filter(x=>(x.comp.end||x.comp.start||"")>=today),past=mine.length-up.length;
+  const days=up.filter(x=>x.a.status==="ja").reduce((s,x)=>s+Math.round((new Date((x.comp.end||x.comp.start)+"T12:00")-new Date(x.comp.start+"T12:00"))/864e5)+1,0);
+  return `<div class="profile"><aside class="pcard" style="--cc:${esc(c.color)}"><div class="av">${esc(initials(c.name))}</div><div><h2>${esc(c.name)}</h2><div class="note">Coach${isMe?" · det här är du":""}</div><div class="note">${seenLine(c)}</div></div>${(isMe?contact(c):contactToggle(c))||(isMe?`<p class="note" style="margin:0">Lägg till mail och telefon under Redigera så kan andra nå dig.</p>`:"")}
+   <div class="stats" style="grid-template-columns:1fr 1fr;margin:0"><div class="stat"><b style="color:var(--ja)">${up.filter(x=>x.a.status==="ja").length}</b><span>klara</span></div><div class="stat"><b style="color:var(--kanske)">${up.filter(x=>x.a.status==="kanske").length}</b><span>kanske</span></div><div class="stat"><b>${days}</b><span>tävlingsdagar</span></div><div class="stat"><b>${past}</b><span>passerade</span></div></div>
+   <div class="row" style="justify-content:flex-start">${isMe||(c.userId&&!isAdmin())?"":`<button class="btn small" data-claim="${esc(c.id)}">Det här är jag</button>`}${isAdmin()||isMe?`<button class="btn small ghost" data-editcoach="${esc(c.id)}">Redigera</button>`:""}${isAdmin()&&c.userId&&!isMe?`<button class="btn small ghost" data-unlink="${esc(c.id)}">Lossa koppling</button>`:""}${S.meCoach&&!isMe?`<button class="btn small ghost" data-prof="${esc(S.meCoach.id)}">Till min profil</button>`:""}</div></aside>
+   <section>${myGroups(c,isMe)}${myVisits(c,isMe)}${myUpcoming(c)}<h2 class="psec">${isMe?"Mina tävlingar":"Tävlingar för "+esc(c.name)}</h2>
+   ${up.length?`<div class="list">${up.map(x=>card(x.comp)).join("")}</div>`:`<div class="empty">Inga kommande tävlingar valda. Gå till Tävlingar och tryck "+ Svara".</div>`}</section></div>`;
+}
+function adminView(){
+  const list=S.allowed.slice().sort((a,b)=>a.id.localeCompare(b.id));
+  return `<div class="profile"><aside class="pcard"><h2>Behöriga</h2><p class="note" style="margin:0">Bara dessa mailadresser kan logga in (med mail-länk eller Google). <b>Coach</b> ändrar sina egna anmälningar och kan lägga till tävlingar. <b>Admin</b> kan ändra allt.</p>
+   <form id="alF" class="f" style="grid-template-columns:1fr"><label>Mailadress<input name="em" type="email" required placeholder="namn@klubb.se"></label><label>Roll<select name="rl"><option value="coach">Coach</option><option value="admin">Admin</option></select></label><button class="btn">Lägg till</button></form></aside>
+   <section><div class="list">${list.map(a=>`<div class="card" style="--tc:${a.role==="admin"?"var(--ball)":"var(--blue2)"};grid-template-columns:minmax(0,1fr) auto"><div><h3 style="font-size:18px;overflow-wrap:anywhere">${esc(a.id)}</h3><div class="meta">${a.role==="admin"?"Admin":"Coach"}${a.id===S.myEmail?" · du":""} · ${seenByEmail(a.id)?esc(seenText(seenByEmail(a.id))):"Har inte loggat in"}</div></div>
+     <div class="row">${a.id===S.myEmail?"":`<button class="btn small ghost" data-role="${esc(a.id)}">${a.role==="admin"?"Gör till coach":"Gör till admin"}</button><button class="btn small ghost" data-unallow="${esc(a.id)}" style="color:#d6336c">Ta bort</button>`}</div></div>`).join("")||'<div class="empty">Inga behöriga ännu.</div>'}</div>
+   <h2 style="font-size:28px;margin:28px 0 8px">Backup</h2><p class="note">Ladda ner all data som en fil, eller läs in en tidigare backup (befintliga poster med samma id skrivs över).</p>
+   <div class="row" style="justify-content:flex-start"><button class="btn" id="expBtn">Ladda ner backup</button><label class="btn ghost" style="display:inline-grid;place-items:center">Läs in backup<input type="file" id="impFile" accept=".json,application/json" hidden></label></div></section></div>`;
+}
+async function exportData(){
+  const out={exported:new Date().toISOString(),coaches:{},comps:{},assign:{},schoolvisits:{},svsign:{},trainslots:{},trainex:{},groups:{}};
+  for(const k of ["coaches","comps","assign","schoolvisits","svsign","trainslots","trainex","groups"])for(const d of S[k]){const {id,...rest}=d;out[k][id]=rest}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download="coacher-backup-"+today+".json";document.body.appendChild(a);a.click();a.remove();
+}
+async function importData(file){
+  let data;try{data=JSON.parse(await file.text())}catch(e){toast("Filen kunde inte läsas");return}
+  const ops=[];for(const k of ["coaches","comps","assign","schoolvisits","svsign","trainslots","trainex","groups"])for(const [id,v] of Object.entries(data[k]||{})){if(v&&typeof v==="object"){const b={...v};if(k==="coaches")b.userId=b.userId||"";ops.push([k,id,b])}}
+  if(!ops.length){toast("Ingen data hittades i filen");return}
+  try{for(let i=0;i<ops.length;i+=400){const b=writeBatch(fs);ops.slice(i,i+400).forEach(([k,id,v])=>b.set(doc(fs,k,id),v));await b.commit()}toast(ops.length+" poster inlästa")}catch(e){toast("Inläsningen misslyckades ("+e.code+")")}
+}
+/* ================= SKOLBESÖK & TRÄNINGAR ================= */
+const DAYS=["Måndag","Tisdag","Onsdag","Torsdag","Fredag","Lördag","Söndag"];
+const DSH=["Mån","Tis","Ons","Tor","Fre","Lör","Sön"];
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const pd=s=>new Date(s+"T12:00");
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const wdIdx=s=>(pd(s).getDay()+6)%7; /* 0=mån */
+const mondayOf=s=>addDays(s,-wdIdx(s));
+const weekNo=s=>{const d=pd(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/864e5-3+((w1.getDay()+6)%7))/7)};
+const longDay=s=>{const d=pd(s);return DAYS[wdIdx(s)]+" "+d.getDate()+" "+MON[d.getMonth()]};
+const tok=(c,cls="",extra="")=>c?`<span class="tok ${cls}" style="--cc:${esc(c.color||"#1747a6")}"><i>${esc(initials(c.name))}</i>${esc(c.name)}${extra}</span>`:"";
+const myId=()=>S.meCoach?S.meCoach.id:"";
+const sortedCoaches=()=>S.coaches.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv"));
+function mailTo(list,subject,body,label){const ms=[...new Set(list.filter(Boolean).map(c=>okMail(c.email)?c.email.trim():"").filter(Boolean))];if(!ms.length)return `<span class="note">Ingen har lagt in mailadress.</span>`;
+  return `<a class="btn small" style="text-decoration:none;display:inline-grid;place-items:center" href="mailto:${esc(ms.join(","))}?subject=${esc(encodeURIComponent(subject))}&body=${esc(encodeURIComponent(body||""))}">✉ ${esc(label)} (${ms.length})</a><button type="button" class="btn small ghost" data-copy="${esc(ms.join(", "))}">Kopiera adresser</button>`}
+
+/* ---------- Skolbesök ---------- */
+const svSigns=id=>S.svsign.filter(x=>x.visit===id&&x.status!=="nej"&&coachById(x.coach));
+function svStatus(v){const s=svSigns(v.id),ja=s.filter(x=>x.status==="ja").length,need=+v.needed||2;return {ja,need,k:s.length-ja,st:ja>=need?"ja":s.length?"kanske":"none"}}
+const svMine=id=>{const x=S.svsign.find(x=>x.visit===id&&x.coach===myId());return x?x.status:""};
+async function setSv(visit,coach,status){const ref=db.collection("svsign").doc(visit+"__"+coach);
+  if(!status)return w(()=>ref.delete());return w(()=>ref.set({visit,coach,status,by:S.myEmail||"",at:new Date().toISOString()}))}
+function svCard(v){const st=svStatus(v),my=svMine(v.id),d=pd(v.date);
+  return `<article class="card" style="--tc:${st.st==="ja"?"var(--ja)":st.st==="kanske"?"var(--kanske)":"#d6336c"}">
+   <div class="date"><b>${d.getDate()}</b><span>${MON[d.getMonth()].slice(0,3)}</span></div>
+   <div><h3 data-sv="${esc(v.id)}" tabindex="0" role="button">${esc(v.school)}</h3>
+    <div class="meta"><span>${esc(DSH[wdIdx(v.date)])} ${esc(v.start||"")}${v.end?"–"+esc(v.end):""}</span>${v.place?`<span>${esc(v.place)}</span>`:""}${v.grade?`<span>${esc(v.grade)}</span>`:""}</div>
+    <div class="tokens">${svSigns(v.id).sort((a,b)=>a.status>b.status?1:-1).map(x=>tok(coachById(x.coach),x.status)).join("")}</div></div>
+   <div class="side"><div class="status"><span class="dot" style="background:${st.st==="ja"?"var(--ja)":st.st==="kanske"?"var(--kanske)":"#d6336c"}"></span>${st.ja} av ${st.need} ledare</div>
+    <button class="mine ${my}" data-svmine="${esc(v.id)}">${my==="ja"?"✓ Jag är med":my==="kanske"?"? Kanske":my==="nej"?"✕ Kan inte":"+ Svara"}</button></div></article>`}
+function svCalendar(month,visits){
+  const first=month+"-01",start=mondayOf(first),m=+month.slice(5,7)-1;let cells="";
+  for(let i=0;i<42;i++){const d=addDays(start,i),inM=pd(d).getMonth()===m;if(i>=35&&!inM&&pd(d).getDate()<8)break;
+    const vs=visits.filter(v=>v.date===d);
+    cells+=`<button type="button" class="cal-d ${inM?"":"out"} ${d===today?"tod":""} ${S.svDay===d?"sel":""}" data-svday="${d}" ${vs.length?"":"tabindex='-1'"}><span>${pd(d).getDate()}</span><i>${vs.map(v=>{const s=svStatus(v).st;return `<b class="${s}"></b>`}).join("")}</i></button>`}
+  return `<div class="cal"><div class="cal-h">${DSH.map(x=>`<span>${x}</span>`).join("")}</div><div class="cal-g">${cells}</div></div>`}
+function svView(){
+  const month=S.svMonth||today.slice(0,7),mDate=pd(month+"-01");
+  const inMonth=S.schoolvisits.filter(v=>(v.date||"").startsWith(month)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const allUp=S.schoolvisits.filter(v=>v.date>=today).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const list=S.svDay?inMonth.filter(v=>v.date===S.svDay):S.svMonth?inMonth:allUp;
+  const listTitle=S.svDay?"":S.svMonth?(MON[mDate.getMonth()][0].toUpperCase()+MON[mDate.getMonth()].slice(1)+" "+mDate.getFullYear()):"Kommande skolbesök";
+  const upcoming=S.schoolvisits.filter(v=>v.date>=today);const need=upcoming.filter(v=>svStatus(v).st!=="ja").length;
+  return `<div class="bar"><h2 style="font-size:30px;flex:1">Skolbesök</h2><button class="btn" id="addSv">+ Nytt skolbesök</button></div>
+  <p class="note" style="margin:-6px 0 14px">${upcoming.length} kommande besök${need?` · <b style="color:#d6336c">${need} behöver fler ledare</b>`:" · alla bemannade"}</p>
+  <div class="calwrap"><div><div class="calnav"><button class="btn small ghost" data-svm="-1" aria-label="Föregående månad">‹</button><b>${MON[mDate.getMonth()][0].toUpperCase()+MON[mDate.getMonth()].slice(1)} ${mDate.getFullYear()}</b><button class="btn small ghost" data-svm="1" aria-label="Nästa månad">›</button></div>
+   ${svCalendar(month,S.schoolvisits)}
+   <div class="legend" style="margin:10px 0 0"><span><span class="dot" style="background:var(--ja)"></span>Bemannat</span><span><span class="dot" style="background:var(--kanske)"></span>Delvis</span><span><span class="dot" style="background:#d6336c"></span>Saknar ledare</span></div></div>
+   <div>${S.svDay?`<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${esc(longDay(S.svDay))}</b><button class="linkb" data-svday="">Visa alla</button></div>`:`<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${esc(listTitle)}</b>${S.svMonth?`<button class="linkb" data-svreset="1">Visa alla kommande</button>`:""}</div>`}
+   ${list.length?`<div class="list">${list.map(svCard).join("")}</div>`:`<div class="empty">${S.svDay?"Inga skolbesök den här dagen.":S.svMonth?"Inga skolbesök den här månaden.":"Inga kommande skolbesök. Lägg till ett med \"+ Nytt skolbesök\"."}</div>`}</div></div>`}
+function svForm(v={}){
+  open(`<h2>${v.id?"Redigera skolbesök":"Nytt skolbesök"}</h2><form id="svF" class="f">
+  <label class="w">Skola<input name="school" required value="${esc(v.school)}"></label>
+  <label>Datum<input type="date" name="date" required value="${esc(v.date||S.svDay||"")}"></label>
+  <label>Antal ledare som behövs<input type="number" name="needed" min="1" max="20" value="${esc(v.needed||2)}"></label>
+  <label>Starttid<input type="time" name="start" required value="${esc(v.start||"09:00")}"></label>
+  <label>Sluttid<input type="time" name="end" value="${esc(v.end||"")}"></label>
+  <label>Adress / plats<input name="place" value="${esc(v.place)}"></label>
+  <label>Klass / ålder<input name="grade" placeholder="t.ex. åk 4" value="${esc(v.grade)}"></label>
+  <label class="w">Kontaktperson på skolan<input name="contact" placeholder="Namn, telefon" value="${esc(v.contact)}"></label>
+  <label class="w">Anteckning<textarea name="note" rows="2" placeholder="Vad ska tas med, samlingsplats …">${esc(v.note)}</textarea></label>
+  <div class="row w">${v.id&&isAdmin()?`<button type="button" class="btn ghost" id="delSv" style="margin-right:auto;color:#d6336c">Ta bort</button>`:""}<button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Spara</button></div></form>`);
+  $("#svF").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));for(const k in d)d[k]=String(d[k]).trim();d.needed=Math.max(1,+d.needed||2);
+    const ref=v.id?db.collection("schoolvisits").doc(v.id):db.collection("schoolvisits").doc();
+    if(await w(()=>ref.set({...d,createdBy:v.createdBy||S.myEmail||"",updated:new Date().toISOString()}),"Sparat")){S.svMonth=d.date.slice(0,7);dlg.close();render()}};
+  const del=$("#delSv");if(del)del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent="Klicka igen för att ta bort";return}
+    w(async()=>{for(const x of S.svsign.filter(y=>y.visit===v.id))await db.collection("svsign").doc(x.id).delete();await db.collection("schoolvisits").doc(v.id).delete()},"Skolbesöket togs bort").then(ok=>ok&&dlg.close())};
+}
+function svDetail(id){const v=S.schoolvisits.find(x=>x.id===id);if(!v)return;
+  const draw=()=>{const st=svStatus(v);$("#dlgBody").innerHTML=`<h2>${esc(v.school)}</h2>
+   <div class="meta" style="margin-top:-6px"><span>${esc(longDay(v.date))}</span><span>${esc(v.start||"")}${v.end?"–"+esc(v.end):""}</span>${v.place?`<span>${esc(v.place)}</span>`:""}${v.grade?`<span>${esc(v.grade)}</span>`:""}</div>
+   ${v.contact?`<p style="margin:0"><b>Kontakt:</b> ${esc(v.contact)}</p>`:""}${v.note?`<p class="note" style="margin:0">${esc(v.note)}</p>`:""}
+   <p style="margin:0"><b>${st.ja} av ${st.need}</b> ledare klara${st.k?`, ${st.k} kanske`:""}.</p>
+   <div class="row" style="justify-content:flex-start">${mailTo(svSigns(id).map(x=>coachById(x.coach)),"Skolbesök "+v.school+" "+fmtDay(v.date),"","Maila ledarna")}${st.ja<st.need?mailTo(S.coaches,"Ledare sökes: skolbesök "+v.school+" "+fmtDay(v.date),"Hej!\n\nVi behöver "+(st.need-st.ja)+" ledare till skolbesöket på "+v.school+", "+longDay(v.date)+" kl "+(v.start||"")+(v.place?" ("+v.place+")":"")+".\nAnmäl dig i coachappen under Skolbesök.\n","Be alla om hjälp"):""}</div>
+   ${answerSummary(S.svsign.filter(x=>x.visit===id&&coachById(x.coach)))}${remindRow(S.svsign.filter(x=>x.visit===id),"Svara: skolbesök "+v.school+" "+fmtDay(v.date),"Hej!\n\nKan du vara med på skolbesöket på "+v.school+", "+longDay(v.date)+" kl "+(v.start||"")+"? Svara i coachappen under Skolbesök.\n")}<h3 style="font-size:20px">Vilka är med?</h3>${isAdmin()?"":`<p class="note" style="margin:-8px 0 0">Du kan ändra din egen rad. Tryck på ditt val igen för att ändra till "ej svar".</p>`}
+   <div class="assign">${sortedCoaches().map(co=>{const x=S.svsign.find(y=>y.visit===id&&y.coach===co.id),s=x?x.status:"",can=isAdmin()||co.id===myId();
+     return `<div class="arow ${co.id===myId()?"mine-row":""}">${tok(co,"","")}<span class="seg">${["ja","kanske","nej"].map(val=>`<button data-s="${val}" data-svco="${esc(co.id)}" class="${s===val?"on":""}" ${can?"":"disabled"}>${val==="ja"?"Med":val==="kanske"?"Kanske":"Kan inte"}</button>`).join("")}</span>${s?"":`<span class="nosvar">Ej svar</span>`}</div>`}).join("")}</div>
+   <div class="row"><button class="btn ghost" id="editSv" style="margin-right:auto">Redigera</button><button class="btn" data-close>Klar</button></div>`;
+   $("#dlgBody").querySelectorAll("[data-svco]").forEach(b=>b.onclick=async()=>{const nx=b.classList.contains("on")?"":b.dataset.s;await setSv(id,b.dataset.svco,nx);if(!nx)toast("Ändrat till: ej svar");draw()});
+   $("#editSv").onclick=()=>svForm(v)};
+  open("");draw()}
+
+/* ---------- Träningar ---------- */
+const GCOL=["#1747a6","#e8590c","#2f9e44","#c2255c","#7048e8","#0b8a9e","#b08800","#d9480f","#495057"];
+const sortedGroups=()=>S.groups.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","sv"));
+const groupOf=sl=>sl&&sl.groupId?S.groups.find(g=>g.id===sl.groupId):null;
+const gName=sl=>{const g=groupOf(sl);return g?g.name:(sl&&sl.group)||""};
+const gColor=sl=>{const g=groupOf(sl);return g&&g.color?g.color:"var(--blue2)"};
+function groupsDialog(){
+  const used=id=>S.trainslots.filter(x=>x.groupId===id).length;
+  const draw=()=>{$("#dlgBody").innerHTML=`<h2>Grupper</h2><p class="note" style="margin:0">Ändrar du ett namn eller en färg här uppdateras alla pass i gruppen.</p>
+   <div class="assign">${sortedGroups().map(g=>`<form class="grow" data-gid="${esc(g.id)}"><input type="color" name="color" value="${esc(g.color||"#1747a6")}" aria-label="Färg"><input name="name" required value="${esc(g.name)}" aria-label="Gruppnamn"><span class="note">${used(g.id)} pass</span><button class="btn small ghost">Spara</button><button type="button" class="btn small ghost" data-gdel="${esc(g.id)}" style="color:#d6336c">Ta bort</button></form>`).join("")||'<p class="note">Inga grupper ännu.</p>'}</div>
+   <form id="gNew" class="grow"><input type="color" name="color" value="${GCOL[S.groups.length%GCOL.length]}" aria-label="Färg"><input name="name" required placeholder="Ny grupp, t.ex. Nybörjare"><button class="btn small">Lägg till</button></form>
+   <div class="row"><button class="btn" data-close>Klar</button></div>`;
+   $("#dlgBody").querySelectorAll("form.grow").forEach(f=>f.onsubmit=async e=>{e.preventDefault();const nm=f.name.value.trim(),col=f.color.value;if(!nm)return;
+     if(f.id==="gNew"){if(await w(()=>db.collection("groups").doc().set({name:nm,color:col}),"Gruppen är tillagd"))setTimeout(draw,150)}
+     else{const id=f.dataset.gid;if(await w(()=>db.collection("groups").doc(id).set({name:nm,color:col}),"Sparat"))setTimeout(draw,150)}});
+   $("#dlgBody").querySelectorAll("[data-gdel]").forEach(b=>b.onclick=async()=>{const id=b.dataset.gdel,n=used(id);
+     if(n){toast(`Gruppen används av ${n} pass. Ändra eller ta bort passen först.`);return}
+     if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}
+     if(await w(()=>db.collection("groups").doc(id).delete(),"Gruppen är borttagen"))setTimeout(draw,150)})};
+  open("");draw()}
+const slotOn=(sl,d)=>(+sl.weekday===wdIdx(d)+1)&&(!sl.from||d>=sl.from)&&(!sl.to||d<=sl.to);
+const exFor=(slot,d)=>S.trainex.filter(x=>x.slot===slot&&x.date===d);
+function sessionsOn(d){return S.trainslots.filter(sl=>slotOn(sl,d)).sort((a,b)=>(a.start||"").localeCompare(b.start||"")).map(sl=>{
+  const ex=exFor(sl.id,d),cancel=ex.find(x=>x.cancelled),abs=ex.filter(x=>!x.cancelled&&x.absent);
+  const ord=(sl.coaches||[]).filter(id=>coachById(id));const absIds=abs.map(x=>x.absent);
+  const open=abs.filter(x=>!x.subCoach);return {sl,d,cancel,abs,ord,absIds,open}})}
+function openRequests(days=28){const out=[];for(let i=0;i<days;i++){const d=addDays(today,i);for(const s of sessionsOn(d))if(!s.cancel)for(const x of s.open)out.push({...s,x})}return out}
+const sessTitle=s=>`${gName(s.sl)||"Träning"} ${fmtDay(s.d)} ${s.sl.start||""}`;
+function sessionCard(s){const me=myId(),sl=s.sl,isOrd=s.ord.includes(me),myAbs=s.abs.find(x=>x.absent===me),mySub=s.abs.find(x=>x.subCoach===me);
+  const st=s.cancel?["Inställd","var(--none)"]:s.open.length?["Behöver ersättare","#d6336c"]:s.abs.length?["Ersättare klar","var(--ja)"]:["",""];
+  const people=s.ord.map(id=>{const a=s.abs.find(x=>x.absent===id);return a?tok(coachById(id),"absent",` <em>${esc(a.reason||"frånvarande")}</em>`):tok(coachById(id))}).join("")+
+    s.abs.filter(x=>x.subCoach).map(x=>tok(coachById(x.subCoach),"sub"," <em>ersättare</em>")).join("");
+  let btns="";
+  if(!s.cancel&&S.meCoach){
+    if(isOrd&&!myAbs)btns+=`<button class="btn small ghost" data-absent="${esc(sl.id)}|${s.d}">Jag kan inte</button>`;
+    if(myAbs)btns+=`<button class="btn small ghost" data-unabsent="${esc(myAbs.id)}">Jag kan ändå</button>`;
+    if(mySub)btns+=`<button class="btn small ghost" data-unsub="${esc(mySub.id)}">Avboka ersättning</button>`;
+    else if(s.open.length&&!myAbs)btns+=`<button class="btn small" data-takesub="${esc(s.open[0].id)}">Jag tar den</button>`;
+  }
+  if(isAdmin())btns+=`<button class="btn small ghost" data-cancel="${esc(sl.id)}|${s.d}">${s.cancel?"Ångra inställd":"Ställ in"}</button><button class="btn small ghost" data-editslot="${esc(sl.id)}">Ändra pass</button>`;
+  return `<article class="sess ${s.cancel?"cancelled":""}" style="--tc:${esc(gColor(sl))}"><div class="stime"><b>${esc(sl.start||"")}</b><span>${esc(sl.end||"")}</span></div>
+   <div><h3>${esc(gName(sl)||"Träning")}</h3><div class="meta">${sl.hall?`<span>${esc(sl.hall)}</span>`:""}${st[0]?`<span class="stag" style="--sc:${st[1]}">${st[0]}</span>`:""}</div>
+   <div class="tokens">${people||`<span class="note">Ingen ordinarie coach</span>`}</div>${btns?`<div class="row" style="justify-content:flex-start;margin-top:8px">${btns}</div>`:""}</div></article>`}
+function compactSess(s){const sl=s.sl,st=s.cancel?["Inställd","var(--none)"]:s.open.length?["Ersättare sökes","#d6336c"]:s.abs.length?["Ersättare klar","var(--ja)"]:null;
+  const ppl=[...s.ord.filter(id=>!s.absIds.includes(id)),...s.abs.filter(x=>x.subCoach).map(x=>x.subCoach)].map(id=>coachById(id)).filter(Boolean);
+  const mine=S.meCoach&&ppl.some(c=>c.id===myId());
+  return `<button type="button" class="csess ${s.cancel?"cancelled":""} ${mine?"me":""}" style="--gc:${esc(gColor(sl))}" data-sess="${esc(sl.id)}|${s.d}">
+   <span class="ct">${esc(sl.start||"")}${sl.end?"–"+esc(sl.end):""}</span><b class="cg">${esc(gName(sl)||"Träning")}</b>${sl.hall?`<span class="ch">${esc(sl.hall)}</span>`:""}
+   <span class="cc">${ppl.map(c=>`<i style="--cc:${esc(c.color||"#1747a6")}" title="${esc(c.name)}">${esc(initials(c.name))}</i>`).join("")||`<em>Ingen coach</em>`}</span>${st?`<span class="stag" style="--sc:${st[1]}">${st[0]}</span>`:""}</button>`}
+function sessDialog(key){const [sid,d]=key.split("|");const s=sessionsOn(d).find(x=>x.sl.id===sid);if(!s)return;
+  open(`<p class="note" style="margin:0">${esc(longDay(d))}</p>${sessionCard(s)}<div class="row"><button class="btn" data-close>Stäng</button></div>`)}
+function trainView(){
+  const ws=S.week||mondayOf(today),we=addDays(ws,6),reqs=openRequests(),gf=S.groupF||"";
+  const week=[];for(let i=0;i<7;i++){const d=addDays(ws,i);week.push({d,ss:sessionsOn(d).filter(x=>!gf||(gf==="__mine"?(x.ord.includes(myId())||x.abs.some(a=>a.subCoach===myId())):(x.sl.groupId||"")===gf))})}
+  if(!S.day||S.day<ws||S.day>we){const t=week.find(x=>x.d===today);S.day=t?today:(week.find(x=>x.ss.length)||week[0]).d}
+  const sel=week.find(x=>x.d===S.day)||week[0];const any=week.some(x=>x.ss.length);
+  const grid=`<div class="wkgrid">${week.map(({d,ss})=>`<div class="wkcol ${d===today?"tday":""}"><div class="wkh"><b>${DSH[wdIdx(d)]}</b><span>${pd(d).getDate()}/${pd(d).getMonth()+1}</span></div>${ss.map(compactSess).join("")||`<span class="wkempty">–</span>`}</div>`).join("")}</div>`;
+  const strip=`<div class="dstrip">${week.map(({d,ss})=>`<button type="button" class="dbtn ${d===S.day?"on":""} ${d===today?"tday":""}" data-day="${d}"><span>${DSH[wdIdx(d)]}</span><b>${pd(d).getDate()}</b><i>${ss.slice(0,4).map(x=>`<u style="background:${esc(gColor(x.sl))}"></u>`).join("")}</i></button>`).join("")}</div>
+    <h2 class="month ${sel.d===today?"tday":""}" style="margin-top:14px">${esc(longDay(sel.d))}${sel.d===today?" · idag":""}</h2>${sel.ss.length?`<div class="list">${sel.ss.map(sessionCard).join("")}</div>`:`<div class="empty">Inga träningar den här dagen.</div>`}`;
+  return `<div class="bar"><h2 style="font-size:30px;flex:1">Träningar</h2>${isAdmin()?`<button class="btn ghost" id="manGroups">Grupper</button><button class="btn" id="addSlot">+ Nytt pass</button>`:""}</div>
+  <div class="gfbar"><label class="gfsel" style="--gc:${esc(gf&&gf!=="__mine"?((S.groups.find(g=>g.id===gf)||{}).color||"transparent"):"transparent")}"><span class="dot"></span><select id="groupF" aria-label="Visa grupp"><option value="">Alla grupper</option>${S.meCoach?`<option value="__mine" ${gf==="__mine"?"selected":""}>Mina pass</option>`:""}<optgroup label="Grupper">${sortedGroups().map(g=>`<option value="${esc(g.id)}" ${gf===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}</optgroup></select></label>${gf?`<button class="linkb" data-gf="">Visa alla</button>`:""}</div>
+  ${reqs.length?`<div class="help"><h3>Behöver ersättare (${reqs.length})</h3>${reqs.map(r=>`<div class="hrow"><div><b>${esc(gName(r.sl)||"Träning")}</b> · ${esc(DSH[wdIdx(r.d)])} ${esc(fmtDay(r.d))} ${esc(r.sl.start||"")}${r.sl.hall?" · "+esc(r.sl.hall):""}<div class="note">${esc((coachById(r.x.absent)||{}).name||"Någon")} kan inte${r.x.reason?" ("+esc(r.x.reason)+")":""}</div></div>${S.meCoach&&r.x.absent!==myId()?`<button class="btn small" data-takesub="${esc(r.x.id)}">Jag tar den</button>`:`<span class="note">Väntar på ersättare</span>`}</div>`).join("")}</div>`:""}
+  <div class="calnav" style="margin:6px 0 10px"><button class="btn small ghost" data-wk="-7" aria-label="Föregående vecka">‹</button><b>Vecka ${weekNo(ws)} · ${esc(fmtDay(ws))} – ${esc(fmtDay(we))}</b><button class="btn small ghost" data-wk="7" aria-label="Nästa vecka">›</button>${ws!==mondayOf(today)?`<button class="linkb" data-wk="0">Denna vecka</button>`:""}</div>
+  ${any?`<div class="wkwide">${grid}<p class="note" style="margin:8px 0 0">Tryck på ett pass för att se detaljer, anmäla frånvaro eller ta ett ersättarpass. Dina pass har tjockare ram.</p></div><div class="wknarrow">${strip}</div>`:`<div class="empty">${S.trainslots.length?"Inga träningar den här veckan.":isAdmin()?"Inga träningspass inlagda ännu. Lägg till klubbens ordinarie pass med \"+ Nytt träningspass\".":"Inga träningspass inlagda ännu."}</div>`}`}
+function slotForm(sl={}){const sel=new Set(sl.coaches||[]);
+  open(`<h2>${sl.id?"Ändra träningspass":"Nytt träningspass"}</h2><form id="slF" class="f">
+  <label class="w">Grupp<select name="groupId" id="slGroup">${sortedGroups().map(g=>`<option value="${esc(g.id)}" ${sl.groupId===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}${sl.id&&!sl.groupId&&gName(sl)?`<option value="" selected>${esc(gName(sl))}</option>`:""}<option value="__new" ${!S.groups.length&&!sl.id?"selected":""}>+ Ny grupp…</option></select></label>
+  <label class="w" id="newGroupL" ${!S.groups.length&&!sl.id?"":"hidden"}>Namn på ny grupp<input name="newGroup" placeholder="t.ex. A-gruppen"></label>
+  <label>Veckodag<select name="weekday">${DAYS.map((x,i)=>`<option value="${i+1}" ${+sl.weekday===i+1?"selected":""}>${x}</option>`).join("")}</select></label>
+  <label>Hall<input name="hall" placeholder="t.ex. Ulvsundahallen" value="${esc(sl.hall)}"></label>
+  <label>Starttid<input type="time" name="start" required value="${esc(sl.start||"17:00")}"></label>
+  <label>Sluttid<input type="time" name="end" value="${esc(sl.end||"18:30")}"></label>
+  <label>Gäller från<input type="date" name="from" value="${esc(sl.from||today)}"></label>
+  <label>Gäller till (valfritt)<input type="date" name="to" value="${esc(sl.to)}"></label>
+  <div class="w"><div style="font-size:14px;font-weight:600;margin-bottom:6px">Ordinarie coacher</div><div class="chips" style="margin:0">${sortedCoaches().map(c=>`<label class="chip"><input type="checkbox" name="co" value="${esc(c.id)}" ${sel.has(c.id)?"checked":""}> ${esc(c.name)}</label>`).join("")}</div></div>
+  <div class="row w">${sl.id?`<button type="button" class="btn ghost" id="delSl" style="margin-right:auto;color:#d6336c">Ta bort</button>`:""}<button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Spara</button></div></form>`);
+  const gs=$("#slGroup");gs.onchange=()=>{$("#newGroupL").hidden=gs.value!=="__new";if(gs.value==="__new")$("#newGroupL input").focus()};
+  $("#slF").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);let gid=String(fd.get("groupId")||"");
+    if(gid==="__new"){const nm=String(fd.get("newGroup")||"").trim();if(!nm){toast("Skriv namnet på den nya gruppen");return}const gref=db.collection("groups").doc();if(!await w(()=>gref.set({name:nm,color:GCOL[S.groups.length%GCOL.length]})))return;gid=gref.id}
+    const gObj=S.groups.find(g=>g.id===gid);
+    const d={groupId:gid,group:gObj?gObj.name:(gid?"":gName(sl)||""),weekday:+fd.get("weekday"),hall:String(fd.get("hall")).trim(),start:fd.get("start"),end:fd.get("end"),from:fd.get("from"),to:fd.get("to"),coaches:fd.getAll("co")};
+    const ref=sl.id?db.collection("trainslots").doc(sl.id):db.collection("trainslots").doc();if(await w(()=>ref.set(d),"Sparat"))dlg.close()};
+  const del=$("#delSl");if(del)del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent="Klicka igen – passet tas bort helt";return}
+    w(async()=>{for(const x of S.trainex.filter(x=>x.slot===sl.id))await db.collection("trainex").doc(x.id).delete();await db.collection("trainslots").doc(sl.id).delete()},"Passet togs bort").then(ok=>ok&&dlg.close())}}
+function absentForm(slotId,d){const sl=S.trainslots.find(x=>x.id===slotId);if(!sl||!S.meCoach)return;
+  open(`<h2>Jag kan inte</h2><p style="margin:0"><b>${esc(gName(sl)||"Träning")}</b> · ${esc(longDay(d))} ${esc(sl.start||"")}${sl.hall?" · "+esc(sl.hall):""}</p>
+  <form id="abF" class="f"><label class="w">Anledning<select name="reason"><option>Sjuk</option><option>Resa</option><option>Tävling</option><option>Annat</option></select></label>
+  <label class="w">Meddelande (valfritt)<input name="msg" placeholder="t.ex. Övningarna ligger i pärmen"></label>
+  <p class="note w" style="margin:0">Passet markeras som "Behöver ersättare", och alla coacher ser det direkt i appen.</p>
+  <div class="row w"><button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Be om ersättare</button></div></form>`);
+  $("#abF").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),id=slotId+"__"+d+"__"+myId();
+    const reason=String(fd.get("reason")),msg=String(fd.get("msg")||"").trim();
+    if(await w(()=>db.collection("trainex").doc(id).set({slot:slotId,date:d,absent:myId(),reason,msg,subCoach:"",cancelled:false,by:S.myEmail,at:new Date().toISOString()}),"Ersättare efterfrågas")){
+      const body=`Hej!\n\nJag kan inte hålla i ${gName(sl)||"träningen"} ${longDay(d)} kl ${sl.start||""}${sl.hall?" i "+sl.hall:""} (${reason.toLowerCase()}).${msg?"\n"+msg:""}\n\nKan du ta passet? Tryck "Jag tar den" under Träningar i coachappen.\n\n${S.meCoach.name}`;
+      $("#dlgBody").innerHTML=`<h2>Klart!</h2><p style="margin:0">Passet visas nu som <b>Behöver ersättare</b> för alla coacher.</p><p class="note" style="margin:0">Vill du också skicka ett mail till alla?</p><div class="row" style="justify-content:flex-start">${mailTo(S.coaches.filter(c=>c.id!==myId()),"Ersättare sökes: "+(gName(sl)||"träning")+" "+fmtDay(d)+" "+(sl.start||""),body,"Maila alla coacher")}</div><div class="row"><button class="btn" data-close>Stäng</button></div>`}}}
+async function trainAction(d,b){
+  if(d.absent){const [s,dt]=d.absent.split("|");return absentForm(s,dt)}
+  if(d.unabsent){const x=S.trainex.find(y=>y.id===d.unabsent);if(!b.dataset.sure){b.dataset.sure=1;b.textContent=x&&x.subCoach?"Ersättaren avbokas – klicka igen":"Klicka igen";return}return w(()=>db.collection("trainex").doc(d.unabsent).delete(),"Du står som ordinarie igen")}
+  if(d.takesub){if(!S.meCoach)return pickMe();return w(()=>db.collection("trainex").doc(d.takesub).update({subCoach:myId(),subAt:new Date().toISOString()}),"Tack! Du är ersättare")}
+  if(d.unsub)return w(()=>db.collection("trainex").doc(d.unsub).update({subCoach:"",subAt:new Date().toISOString()}),"Ersättningen är avbokad")
+  if(d.cancel){const [s,dt]=d.cancel.split("|"),id=s+"__"+dt+"__inst",ex=S.trainex.find(x=>x.id===id);
+    return ex?w(()=>db.collection("trainex").doc(id).delete(),"Passet är av igen"):w(()=>db.collection("trainex").doc(id).set({slot:s,date:dt,absent:"",subCoach:"",cancelled:true,by:S.myEmail,at:new Date().toISOString()}),"Passet är inställt")}
+  if(d.editslot)return slotForm(S.trainslots.find(x=>x.id===d.editslot));
+}
+/* ---------- min profil: kommande pass & besök ---------- */
+function myGroups(c,isMe){
+  const act=S.trainslots.filter(sl=>(sl.coaches||[]).includes(c.id)&&(!sl.to||sl.to>=today));
+  const days=[1,2,3,4,5,6,7].map(wd=>({wd,list:act.filter(sl=>+sl.weekday===wd).sort((a,b)=>(a.start||"").localeCompare(b.start||""))})).filter(x=>x.list.length);
+  return `<h2 class="psec" style="margin-top:0">${isMe?"Mina träningsgrupper":"Träningsgrupper"}</h2>${days.length?`<div class="pdays">${days.map(({wd,list})=>`<div class="pday"><b>${DAYS[wd-1]}</b>${list.map(sl=>`<div class="pslot" style="--gc:${esc(gColor(sl))}"><span class="pt">${esc(sl.start||"")}${sl.end?"–"+esc(sl.end):""}</span><span><b>${esc(gName(sl)||"Träning")}</b>${sl.hall?`<br><small>${esc(sl.hall)}</small>`:""}</span></div>`).join("")}</div>`).join("")}</div>`:`<p class="note">${isMe?"Du är inte ordinarie coach i någon grupp ännu.":"Inte ordinarie coach i någon grupp."}</p>`}`}
+function myVisits(c,isMe){
+  const vis=S.svsign.filter(x=>x.coach===c.id&&x.status!=="nej").map(x=>({x,v:S.schoolvisits.find(v=>v.id===x.visit)})).filter(o=>o.v&&o.v.date>=today).sort((a,b)=>(a.v.date+a.v.start).localeCompare(b.v.date+b.v.start));
+  return `<h2 class="psec">${isMe?"Mina skolbesök":"Skolbesök"}</h2>${vis.length?`<div class="list">${vis.map(({v})=>svCard(v)).join("")}</div>`:`<p class="note">${isMe?"Inga skolbesök valda. Gå till Skolbesök och tryck \"+ Svara\".":"Inga skolbesök valda."}</p>`}`}
+function myUpcoming(c){
+  const ses=[];for(let i=0;i<14;i++){const d=addDays(today,i);for(const s of sessionsOn(d)){if(s.cancel)continue;const ord=s.ord.includes(c.id)&&!s.absIds.includes(c.id),sub=s.abs.some(x=>x.subCoach===c.id),away=s.absIds.includes(c.id);if(ord||sub||away)ses.push({s,sub,away})}}
+  return `<h2 class="psec">Träningar närmaste 2 veckorna</h2>${ses.length?`<div class="mini">${ses.map(({s,sub,away})=>`<div style="border-left:5px solid ${esc(gColor(s.sl))}"><b>${esc(DSH[wdIdx(s.d)])} ${esc(fmtDay(s.d))}</b> ${esc(s.sl.start||"")} · ${esc(gName(s.sl)||"Träning")}${s.sl.hall?" · "+esc(s.sl.hall):""}${sub?` <span class="stag" style="--sc:var(--ja)">ersättare</span>`:""}${away?` <span class="stag" style="--sc:#d6336c">frånvarande</span>`:""}</div>`).join("")}</div>`:`<p class="note">Inga träningspass.</p>`}`}
+/* ================= BOKNINGAR (individuell träning) ================= */
+const BKP=window.BOOK_PREFIX||"";               /* "test_" i testversionen */
+const COL_SL=BKP+"bslots",COL_BK=BKP+"bookings";
+const PUBLIC_URL=new URL("boka.html",location.href).href;
+const kr=n=>(+n||0).toLocaleString("sv-SE")+" kr";
+const bkStatusTxt={booked:"Bokad",cancelled_customer:"Avbokad av kund",cancelled_coach:"Avbokad av tränare"};
+const slotStart=sl=>new Date(sl.date+"T"+(sl.start||"00:00"));
+function bookingOf(sl){return sl.bookingId?S.bookings.find(b=>b.id===sl.bookingId):null}
+function bkSlotCard(sl){
+  const c=coachById(sl.coach),b=bookingOf(sl),past=slotStart(sl)<new Date(),mineOrAdmin=isAdmin()||sl.coach===myId();
+  const st=sl.status==="booked"?["Bokad","var(--ja)"]:sl.status==="cancelled"?["Inställd","var(--none)"]:["Ledig","var(--blue2)"];
+  let who="";
+  if(b&&mineOrAdmin)who=`<div class="bkwho"><b>${esc(b.name)}</b> · född ${esc(b.birth||"")}<br><a href="mailto:${esc(b.email)}">${esc(b.email)}</a> · <a href="tel:${esc(telHref(b.phone))}">${esc(b.phone)}</a>${b.paid?` <span class="stag" style="--sc:var(--ja)">Betald</span>`:` <span class="stag" style="--sc:var(--kanske)">Ej betald</span>`}</div>`;
+  else if(b)who=`<div class="note">Bokad av ${esc(b.name.split(" ")[0])}</div>`;
+  let btns="";
+  if(mineOrAdmin&&!past){
+    if(sl.status==="booked")btns+=`<button class="btn small ghost" data-bkcancel="${esc(sl.id)}">Avboka (tränare)</button>`;
+    if(sl.status==="open")btns+=`<button class="btn small ghost" data-bkdel="${esc(sl.id)}" style="color:#d6336c">Ta bort tid</button>`;
+  }
+  if(b&&mineOrAdmin)btns+=`<button class="btn small ghost" data-bkpaid="${esc(b.id)}">${b.paid?"Markera ej betald":"Markera betald"}</button>`;
+  return `<article class="sess ${sl.status==="cancelled"?"cancelled":""}" style="--tc:${st[1]}"><div class="stime"><b>${esc(sl.start)}</b><span>${esc(sl.end||"")}</span></div>
+   <div><h3>${esc(DSH[wdIdx(sl.date)])} ${esc(fmtDay(sl.date))} · ${esc(sl.hall||"")}</h3>
+   <div class="meta">${tok(c)}<span>${esc(kr(sl.price))}</span><span class="stag" style="--sc:${st[1]}">${st[0]}</span></div>${who}
+   ${btns?`<div class="row" style="justify-content:flex-start;margin-top:8px">${btns}</div>`:""}</div></article>`}
+function bkStats(){
+  const all=S.bookings,act=all.filter(b=>b.status==="booked"),cc=all.filter(b=>b.status==="cancelled_customer"),ct=all.filter(b=>b.status==="cancelled_coach");
+  const offered=S.bslots.filter(s=>s.status!=="cancelled").length+ct.length;
+  const income=act.reduce((a,b)=>a+(+b.price||0),0),paid=act.filter(b=>b.paid).reduce((a,b)=>a+(+b.price||0),0);
+  const pct=n=>all.length?Math.round(n/all.length*100)+" %":"–";
+  const by=(arr,key)=>{const m={};arr.forEach(x=>{const k=key(x);m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const bars=(rows,max)=>rows.map(([k,v])=>`<div class="sbar"><span>${esc(k)}</span><i><u style="width:${max?v/max*100:0}%"></u></i><b>${v}</b></div>`).join("")||`<p class="note">Ingen data än.</p>`;
+  const perCoach=by(act,b=>(coachById(b.coach)||{}).name||"Okänd"),perDay=by(act,b=>DAYS[wdIdx(b.slotDate)]),perMonth=by(act,b=>MON[pd(b.slotDate).getMonth()]+" "+b.slotDate.slice(0,4)).sort((a,b)=>a[0].localeCompare(b[0]));
+  const reasons=[...cc,...ct].filter(b=>b.cancelReason).slice(-8).reverse();
+  return `<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+   <div class="stat"><b>${act.length}</b><span>aktiva bokningar</span></div>
+   <div class="stat"><b>${offered?Math.round(act.length/offered*100):0} %</b><span>beläggning</span></div>
+   <div class="stat"><b>${cc.length+ct.length}</b><span>avbokningar (${pct(cc.length+ct.length)})</span></div>
+   <div class="stat"><b>${esc(kr(income))}</b><span>bokat värde</span></div>
+   <div class="stat"><b>${esc(kr(paid))}</b><span>markerat betalt</span></div></div>
+  <div class="sgrid"><div class="scard"><h3>Bokningar per tränare</h3>${bars(perCoach,perCoach[0]?perCoach[0][1]:0)}</div>
+   <div class="scard"><h3>Per veckodag</h3>${bars(perDay,perDay[0]?Math.max(...perDay.map(x=>x[1])):0)}</div>
+   <div class="scard"><h3>Per månad</h3>${bars(perMonth,perMonth.length?Math.max(...perMonth.map(x=>x[1])):0)}</div>
+   <div class="scard"><h3>Avbokningar</h3><p class="note" style="margin:0 0 6px">${cc.length} av kund · ${ct.length} av tränare</p>${reasons.map(b=>`<div class="note" style="margin-bottom:4px"><b style="color:var(--ink)">${esc(fmtDay(b.slotDate))}</b> ${b.status==="cancelled_coach"?"(tränare)":"(kund)"}: ${esc(b.cancelReason)}</div>`).join("")||`<p class="note">Inga avbokningar.</p>`}</div></div>`}
+function bkView(){
+  const tab=S.bkTab||"tider",mine=S.bkMine!==false&&!!S.meCoach;
+  let slots=S.bslots.filter(s=>s.date>=today||tab==="alla");
+  if(mine&&tab==="tider")slots=slots.filter(s=>s.coach===myId());
+  const fs=S.bkStatus||"";if(fs)slots=slots.filter(s=>s.status===fs);
+  slots.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const tabs=`<div class="atabs" style="margin:0 0 14px;width:auto"><button type="button" data-bktab="tider" class="${tab==="tider"?"on":""}">Tider</button><button type="button" data-bktab="stat" class="${tab==="stat"?"on":""}">Statistik</button></div>`;
+  const head=`<div class="bar"><h2 style="font-size:30px;flex:1">Bokningar</h2>${S.meCoach||isAdmin()?`<button class="btn" id="addBk">+ Lägg ut tider</button>`:""}</div>
+   ${BKP?`<div class="beta">TESTLÄGE – bokningar sparas separat och syns inte i den riktiga appen.</div>`:""}
+   <div class="publink"><span>Publik bokningssida:</span><a href="${esc(PUBLIC_URL)}" target="_blank" rel="noopener">${esc(PUBLIC_URL.replace(/^https?:\/\//,""))}</a><button type="button" class="btn small ghost" data-copy="${esc(PUBLIC_URL)}">Kopiera länk</button>${isAdmin()?`<button type="button" class="btn small ghost" id="bkExcel">Ladda ner Excel</button>`:""}</div>${tabs}`;
+  if(tab==="stat")return head+bkStats();
+  const byDay={};slots.forEach(s=>(byDay[s.date]=byDay[s.date]||[]).push(s));
+  return head+`<div class="gfbar">${S.meCoach?`<label class="chip"><input type="checkbox" id="bkMine" ${mine?"checked":""}> Bara mina tider</label>`:""}<label class="gfsel"><select id="bkStatus" aria-label="Status"><option value="">Alla statusar</option><option value="open" ${fs==="open"?"selected":""}>Lediga</option><option value="booked" ${fs==="booked"?"selected":""}>Bokade</option><option value="cancelled" ${fs==="cancelled"?"selected":""}>Inställda</option></select></label></div>
+   ${Object.keys(byDay).length?Object.entries(byDay).map(([d,l])=>`<h2 class="month ${d===today?"tday":""}">${esc(longDay(d))}</h2><div class="list">${l.map(bkSlotCard).join("")}</div>`).join(""):`<div class="empty">${mine?"Du har inga kommande tider. Tryck \"+ Lägg ut tider\".":"Inga tider."}</div>`}`}
+function bkForm(){
+  open(`<h2>Lägg ut tider</h2><form id="bkF" class="f">
+   ${isAdmin()?`<label class="w">Tränare<select name="coach">${sortedCoaches().map(c=>`<option value="${esc(c.id)}" ${c.id===myId()?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>`:""}
+   <label>Datum<input type="date" name="date" required min="${today}" value="${today}"></label>
+   <label>Hall<input name="hall" required placeholder="t.ex. Ulvsundahallen" value="${esc(S.lastHall||"")}"></label>
+   <label>Första starttid<input type="time" name="start" required value="16:00"></label>
+   <label>Längd per tid (min)<input type="number" name="len" min="15" max="240" step="5" value="60"></label>
+   <label>Antal tider i rad<input type="number" name="count" min="1" max="12" value="1"></label>
+   <label>Pris per tid (kr)<input type="number" name="price" min="0" step="10" value="${esc(S.lastPrice||300)}"></label>
+   <label class="w">Upprepa varje vecka i<select name="weeks">${[1,2,3,4,6,8,10,12].map(n=>`<option value="${n}">${n===1?"bara den här veckan":n+" veckor"}</option>`).join("")}</select></label>
+   <label class="w">Info till kunden (valfritt)<input name="note" placeholder="t.ex. Ta med eget racket"></label>
+   <p class="note w" style="margin:0" id="bkPrev"></p>
+   <div class="row w"><button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Lägg ut</button></div></form>`);
+  const f=$("#bkF");
+  const plan=()=>{const fd=new FormData(f),out=[];const [h,m]=String(fd.get("start")||"16:00").split(":").map(Number),len=+fd.get("len")||60,n=+fd.get("count")||1,wk=+fd.get("weeks")||1;
+    for(let w=0;w<wk;w++){const d=addDays(String(fd.get("date")),7*w);for(let i=0;i<n;i++){const st=h*60+m+i*len,en=st+len,t=x=>String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0");out.push({date:d,start:t(st),end:t(en)})}}return out};
+  const prev=()=>{const p=plan();$("#bkPrev").textContent=`${p.length} tider: ${p.slice(0,3).map(x=>fmtDay(x.date)+" "+x.start).join(", ")}${p.length>3?" …":""}`};
+  f.addEventListener("input",prev);prev();
+  f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),coach=isAdmin()?String(fd.get("coach")):myId(),c=coachById(coach);if(!c)return toast("Välj vem du är först");
+    const base={hall:String(fd.get("hall")).trim(),price:Math.max(0,+fd.get("price")||0),coach,coachName:c.name,coachColor:c.color||"#1747a6",note:String(fd.get("note")||"").trim(),status:"open",bookingId:"",createdBy:S.myEmail||"",created:new Date().toISOString()};
+    S.lastHall=base.hall;S.lastPrice=base.price;const p=plan();
+    const ok=await w(async()=>{for(let i=0;i<p.length;i+=400){const b=writeBatch(fs);p.slice(i,i+400).forEach(x=>b.set(doc(collection(fs,COL_SL)),{...base,...x,startAt:Timestamp.fromDate(new Date(x.date+"T"+x.start))}));await b.commit()}},p.length+" tider utlagda");
+    if(ok)dlg.close()}}
+function bkCoachCancel(slotId){const sl=S.bslots.find(x=>x.id===slotId),b=sl&&bookingOf(sl);if(!sl)return;
+  open(`<h2>Avboka tiden</h2><p style="margin:0">${esc(longDay(sl.date))} ${esc(sl.start)} · ${esc(sl.hall)}${b?` · ${esc(b.name)}`:""}</p>
+   <form id="bkcF" class="f"><label class="w">Anledning (skickas till kunden)<textarea name="r" rows="3" required minlength="3" placeholder="t.ex. Tränaren är sjuk"></textarea></label>
+   <p class="note w" style="margin:0">Kunden får ett mail om avbokningen. Tiden blir "Inställd".</p>
+   <div class="row w"><button type="button" class="btn ghost" data-close>Tillbaka</button><button class="btn" style="background:#d6336c">Avboka</button></div></form>`);
+  $("#bkcF").onsubmit=async e=>{e.preventDefault();const r=e.target.r.value.trim();
+    if(await w(async()=>{const bt=writeBatch(fs);if(b)bt.update(doc(fs,COL_BK,b.id),{status:"cancelled_coach",cancelReason:r,cancelledAt:new Date().toISOString(),cancelledBy:S.myEmail||""});
+      bt.update(doc(fs,COL_SL,sl.id),{status:"cancelled",cancelReason:r});await bt.commit()},"Tiden är avbokad"))dlg.close()}}
+async function bkExcel(){
+  if(!window.XLSX){toast("Laddar Excel-stöd…");await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)}).catch(()=>{})}
+  if(!window.XLSX)return toast("Kunde inte ladda Excel-stöd");
+  const row=b=>({"Datum":b.slotDate,"Start":b.start,"Slut":b.end,"Hall":b.hall,"Tränare":(coachById(b.coach)||{}).name||b.coachName||"","Pris (kr)":+b.price||0,"Status":bkStatusTxt[b.status]||b.status,"Betald":b.paid?"Ja":"Nej","Namn":b.name,"Födelsedatum":b.birth,"Mail":b.email,"Telefon":b.phone,"Bokad":(b.created||"").replace("T"," ").slice(0,16),"Avbokad":(b.cancelledAt||"").replace("T"," ").slice(0,16),"Anledning avbokning":b.cancelReason||""});
+  const HEAD=["Datum","Start","Slut","Hall","Tränare","Pris (kr)","Status","Betald","Namn","Födelsedatum","Mail","Telefon","Bokad","Avbokad","Anledning avbokning"];
+  const sorted=S.bookings.slice().sort((a,b)=>(a.slotDate+a.start).localeCompare(b.slotDate+b.start));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sorted.filter(b=>b.status==="booked").map(row),{header:HEAD}),"Bokade");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sorted.filter(b=>b.status!=="booked").map(row),{header:HEAD}),"Avbokade");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sorted.map(row),{header:HEAD}),"Alla bokningar");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.bslots.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(s=>({"Datum":s.date,"Start":s.start,"Slut":s.end,"Hall":s.hall,"Tränare":(coachById(s.coach)||{}).name||s.coachName||"","Pris (kr)":+s.price||0,"Status":{open:"Ledig",booked:"Bokad",cancelled:"Inställd"}[s.status]||s.status}))),"Utlagda tider");
+  wb.SheetNames.forEach(n=>{const ws=wb.Sheets[n];ws["!cols"]=[12,7,7,18,16,9,18,7,22,12,26,14,16,16,30].map(w=>({wch:w}))});
+  XLSX.writeFile(wb,`bokningar-${BKP?"test-":""}${today}.xlsx`)}
+async function bkAction(d,b){
+  if(d.bktab){S.bkTab=d.bktab;return render()}
+  if(d.bkcancel)return bkCoachCancel(d.bkcancel);
+  if(d.bkdel){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>deleteDoc(doc(fs,COL_SL,d.bkdel)),"Tiden är borttagen")}
+  if(d.bkpaid){const x=S.bookings.find(y=>y.id===d.bkpaid);return w(()=>updateDoc(doc(fs,COL_BK,d.bkpaid),{paid:!x.paid}),x.paid?"Markerad som ej betald":"Markerad som betald")}
+}
+
+function render(){
+  if(!S.loaded)return;
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.view));
+  {const cur=document.querySelector(`#nav a[data-v="${S.view}"]`);$("#menuCur").textContent=cur?cur.textContent:"Meny";$("#meBtn2").textContent=S.meCoach?S.meCoach.name:"Vem är du?"}
+  const f=document.activeElement&&document.activeElement.id,pos=(f==="q"||f==="cq")?document.activeElement.selectionStart:null;
+  $("#main").innerHTML=S.view==="admin"&&isAdmin()?adminView():S.view==="skolbesok"?svView():S.view==="bokningar"?bkView():S.view==="traningar"?trainView():S.view==="coacher"?coachView():S.view==="profil"?profileView():listView();
+  const s=$("#sort");if(s)s.value=S.sort;const sf=$("#statusF");if(sf)sf.value=S.statusF;const tf=$("#typeF");if(tf)tf.value=S.typeF;
+  if(f==="q"||f==="cq"){const q=$("#"+f);if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}}
+}
+
+/* ---------- dialogs ---------- */
+const dlg=$("#dlg");
+function open(html){$("#dlgBody").innerHTML=html;dlg.showModal()}
+function compForm(c={}){
+  open(`<h2>${c.id?"Redigera tävling":"Ny tävling"}</h2><form id="compF" class="f">
+  <label class="w">Tävlingens namn<input name="name" required value="${esc(c.name)}"></label>
+  <label>Typ<select name="type">${Object.keys(TYPES).map(t=>`<option ${c.type===t?"selected":""}>${t}</option>`).join("")}</select></label>
+  <label>Klubbresa<select name="trip"><option value="">Nej</option><option value="ja" ${c.trip==="ja"?"selected":""}>Ja</option><option value="kanske" ${c.trip==="kanske"?"selected":""}>Kanske</option></select></label>
+  <label>Första dag<input type="date" name="start" required value="${esc(c.start)}"></label>
+  <label>Sista dag<input type="date" name="end" value="${esc(c.end)}"></label>
+  <label>Plats<input name="place" value="${esc(c.place)}"></label>
+  <label>Arrangör<input name="org" value="${esc(c.org)}"></label>
+  <label>Sista anmälningsdag<input type="date" name="deadline" value="${esc(c.deadline)}"></label>
+  <label class="w">Länk till anmälda (Google Forms-svar / Sheets)<input name="signupUrl" type="url" placeholder="https://docs.google.com/spreadsheets/…" value="${esc(c.signupUrl)}"></label>
+  <label class="w">Anteckning<textarea name="note" rows="2">${esc(c.note)}</textarea></label>
+  <div class="row w">${c.id&&isAdmin()?`<button type="button" class="btn ghost" id="delComp" style="margin-right:auto;color:#d6336c">Ta bort</button>`:""}<button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Spara</button></div></form>`);
+  $("#compF").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));for(const k in d)d[k]=d[k].trim();
+    if(!d.end||d.end<d.start)d.end=d.start;if(d.signupUrl&&!safeUrl(d.signupUrl)){toast("Länken måste börja med https://");return}
+    const ref=c.id?db.collection("comps").doc(c.id):db.collection("comps").doc();
+    if(await w(()=>ref.set({...d,createdBy:c.createdBy||S.myId||"",updated:new Date().toISOString()}),"Sparat"))dlg.close()};
+  const del=$("#delComp");if(del)del.onclick=()=>{if(del.dataset.sure){w(async()=>{for(const a of answersFor(c.id))await db.collection("assign").doc(a.id).delete();await db.collection("comps").doc(c.id).delete()},"Tävlingen togs bort").then(ok=>ok&&dlg.close())}else{del.dataset.sure=1;del.textContent="Klicka igen för att ta bort"}};
+}
+function coachForm(c={}){
+  let col=c.color||COLORS[S.coaches.length%COLORS.length];
+  open(`<h2>${c.id?"Redigera coach":"Ny coach"}</h2><form id="coachF" class="f">
+  <label class="w">Namn<input name="name" required value="${esc(c.name)}"></label>
+  <label>Mailadress<input name="email" type="email" autocomplete="email" value="${esc(c.email||(c.id?"":S.myEmail))}"></label>
+  <label>Telefon<input name="phone" type="tel" autocomplete="tel" value="${esc(c.phone)}"></label>
+  <p class="note w" style="margin:0">Mail och telefon syns för alla som har tillgång till sidan.</p>
+  <div class="w"><div style="font-size:14px;font-weight:600;margin-bottom:6px">Färg</div><div class="swatches">${COLORS.map(x=>`<button type="button" data-col="${x}" class="${x===col?"on":""}" style="background:${x}" aria-label="Färg ${x}"></button>`).join("")}</div></div>
+  ${c.id?"":`<label class="w" style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="isMe" ${S.meCoach?"":"checked"} ${isAdmin()?"":"disabled checked"}> Det här är jag</label>`}
+  <div class="row w">${c.id&&isAdmin()?`<button type="button" class="btn ghost" id="delCoach" style="margin-right:auto;color:#d6336c">Ta bort</button>`:""}<button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Spara</button></div></form>`);
+  $("#dlgBody").querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>{col=b.dataset.col;$("#dlgBody").querySelectorAll("[data-col]").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#coachF").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+    const ref=c.id?db.collection("coaches").doc(c.id):db.collection("coaches").doc();
+    if(d.email.trim()&&!okMail(d.email)){toast("Kontrollera mailadressen");return}
+    if(!isAdmin())d.isMe='on';
+    const body={name:d.name.trim(),email:d.email.trim(),phone:d.phone.trim(),role:"Coach",color:col,userId:c.userId||(d.isMe&&S.myId)||""};
+    if(await w(()=>ref.set(body),"Sparat")){if(d.isMe&&S.myId){for(const o of S.coaches.filter(o=>o.userId===S.myId&&o.id!==ref.id))await w(()=>db.collection("coaches").doc(o.id).update({userId:""}))}dlg.close()}};
+  const del=$("#delCoach");if(del)del.onclick=()=>{if(del.dataset.sure){w(async()=>{for(const a of S.assign.filter(a=>a.coach===c.id))await db.collection("assign").doc(a.id).delete();await db.collection("coaches").doc(c.id).delete()},"Coachen togs bort").then(ok=>{if(ok){dlg.close();S.profileId=null;go("coacher")}})}else{del.dataset.sure=1;del.textContent="Klicka igen för att ta bort"}};
+}
+function compDetail(id){
+  const c=S.comps.find(x=>x.id===id);if(!c)return;
+  const draw=()=>{const url=safeUrl(c.signupUrl);$("#dlgBody").innerHTML=`<div style="--tc:${tc(c.type)}"><span class="tag">${esc(c.type)}</span></div><h2>${esc(c.name)}</h2>
+   <div class="meta" style="margin-top:-6px"><span>${esc(range(c))}</span>${c.place?`<span>${esc(c.place)}</span>`:""}${c.org?`<span>${esc(c.org)}</span>`:""}</div>${c.note?`<p class="note" style="margin:0">${esc(c.note)}</p>`:""}
+   ${answerSummary(answersFor(id))}${mailBlock(assignFor(id).map(a=>coachById(a.coach)),c.name,"Maila coacherna på tävlingen")}${remindRow(answersFor(id),"Svara: kan du jobba på "+c.name+" ("+range(c)+")?","Hej!\n\nKan du jobba som coach på "+c.name+" ("+range(c)+(c.place?", "+c.place:"")+")? Svara Åker, Kanske eller Kan inte i coachappen under Tävlingar.\n")}<h3 style="font-size:20px">Vem jobbar?</h3>${isAdmin()?"":`<p class="note" style="margin:-8px 0 0">Du kan ändra din egen rad. Tryck på ditt val igen för att ändra till "ej svar".</p>`}<div class="assign">${S.coaches.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(co=>{const a=S.assign.find(x=>x.comp===id&&x.coach===co.id),s=a?a.status:"";
+    return `<div class="arow ${co.id===(S.meCoach&&S.meCoach.id)?"mine-row":""}"><span class="tok" style="--cc:${esc(co.color)};background:transparent"><i>${esc(initials(co.name))}</i>${esc(co.name)}</span><span class="seg">${["ja","kanske","nej"].map(v=>`<button data-s="${v}" data-co="${esc(co.id)}" class="${s===v?"on":""}" ${isAdmin()||(S.meCoach&&S.meCoach.id===co.id)?"":"disabled"}>${v==="ja"?"Åker":v==="kanske"?"Kanske":"Kan inte"}</button>`).join("")}</span>${s?"":`<span class="nosvar">Ej svar</span>`}</div>`}).join("")||'<p class="note">Lägg till coacher under fliken Coacher.</p>'}</div>
+   <div class="row"><button class="btn ghost" id="editC" style="margin-right:auto">Redigera tävling</button>${url?`<a class="btn ghost" style="text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Anmälda ↗</a>`:""}<button class="btn" data-close>Klar</button></div>`;
+   $("#dlgBody").querySelectorAll("[data-co]").forEach(b=>b.onclick=async()=>{const nx=b.classList.contains("on")?"":b.dataset.s;await setAssign(id,b.dataset.co,nx);if(!nx)toast("Ändrat till: ej svar");draw()});
+   $("#editC").onclick=()=>compForm(c)};
+  open("");draw();
+}
+function anmDialog(id){
+  const c=S.comps.find(x=>x.id===id);if(!c)return;const url=safeUrl(c.signupUrl);
+  open(`<h2>Anmälda – ${esc(c.name)}</h2>${url?`<p>Spelarnas anmälningar kommer från Google Forms. Svaren öppnas i Google Drive med läsbehörighet.</p>${c.deadline?`<p class="note">Sista anmälningsdag: <b>${esc(fmtDay(c.deadline))}</b></p>`:""}<div class="row"><button class="btn ghost" data-close>Stäng</button><a class="btn" style="text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Öppna anmälda ↗</a></div>`
+   :`<p>Ingen länk till anmälningssvaren är inlagd ännu.</p><p class="note">Öppna formulärets svarsark i Google Drive, dela det som "Alla med länken kan visa" (eller med tränarna), kopiera länken och klistra in den här.</p><form id="urlF" class="f"><label class="w">Länk till svaren<input name="u" type="url" required placeholder="https://docs.google.com/spreadsheets/…"></label><div class="row w"><button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Spara länk</button></div></form>`}`);
+  const f=$("#urlF");if(f)f.onsubmit=async e=>{e.preventDefault();const u=e.target.u.value.trim();if(!safeUrl(u)){toast("Länken måste börja med https://");return}
+    if(await w(()=>db.collection("comps").doc(id).update({signupUrl:u}),"Länken sparad"))dlg.close()};
+}
+function pickMe(){
+  open(`<h2>Vem är du?</h2><p class="note">Välj dig själv så hamnar dina tävlingar på din profil och "+ Jag kan jobba" fungerar med ett klick.</p>
+  <div class="chips">${S.coaches.filter(c=>isAdmin()||!c.userId||c.userId===S.myId).sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(c=>`<button class="chip" data-claim="${esc(c.id)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join("")}</div>
+  <div class="row"><button class="btn ghost" data-close>Avbryt</button><button class="btn" id="newMe">Jag finns inte – skapa mig</button></div>`);
+  $("#newMe").onclick=()=>coachForm();
+}
+async function claim(id){
+  const c=coachById(id);if(!c)return;
+  if(S.myId){const prev=S.coaches.find(x=>x.userId===S.myId&&x.id!==id);if(prev)await w(()=>db.collection("coaches").doc(prev.id).update({userId:""}));
+    if(c.userId&&c.userId!==S.myId&&!isAdmin()){toast(c.name+" är redan kopplad till någon annan");return}
+    await w(()=>db.collection("coaches").doc(id).update({userId:S.myId}))}
+  resolveMe();if(dlg.open)dlg.close();toast("Du är nu "+c.name);S.profileId=id;render();
+}
+
+/* ---------- events ---------- */
+function go(v){S.view=v;if(location.hash!=="#"+v)location.hash=v;else render()}
+function fromHash(){const h=location.hash.slice(1);S.view=["coacher","profil","admin","skolbesok","traningar","bokningar"].includes(h)?h:"tavlingar";render()}
+window.addEventListener("hashchange",fromHash);
+$("#outBtn").onclick=()=>signOut(auth);
+const setMenu=o=>{document.querySelector("header").classList.toggle("open",o);$("#menuBtn").setAttribute("aria-expanded",o)};
+$("#menuBtn").onclick=()=>setMenu(!document.querySelector("header").classList.contains("open"));
+$("#nav").addEventListener("click",e=>{if(e.target.closest("a"))setMenu(false)});
+$("#outBtn2").onclick=()=>{setMenu(false);signOut(auth)};$("#meBtn2").onclick=()=>{setMenu(false);$("#meBtn").click()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")setMenu(false)});
+$("#meBtn").onclick=()=>{if(S.meCoach){S.profileId=S.meCoach.id;go("profil")}else pickMe()};
+dlg.addEventListener("close",()=>document.body.appendChild($("#toast")));
+dlg.addEventListener("click",e=>{if(e.target===dlg||e.target.closest("[data-close]"))dlg.close()});
+$("#main").addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;render()}if(e.target.id==="cq"){S.cq=e.target.value;render()}});
+$("#main").addEventListener("change",e=>{const t=e.target;
+  if(t.id==="impFile"){if(t.files[0])importData(t.files[0]);t.value="";return}
+  if(t.id==="sort")S.sort=t.value;if(t.id==="typeF")S.typeF=t.value;if(t.id==="past")S.showPast=t.checked;
+  if(t.id==="statusF")S.statusF=t.value;
+  if(t.id==="groupF")S.groupF=t.value;if(t.id==="bkMine")S.bkMine=t.checked;if(t.id==="bkStatus")S.bkStatus=t.value;if(t.id==="coachSel")S.coachF=t.value;
+  if(["sort","typeF","past","statusF","groupF","coachSel","bkMine","bkStatus"].includes(t.id))render()});
+$("#main").addEventListener("submit",async e=>{if(e.target.id!=="alF")return;e.preventDefault();const fd=new FormData(e.target),em=String(fd.get("em")||"").trim().toLowerCase(),rl=fd.get("rl")==="admin"?"admin":"coach";if(!okMail(em)){toast("Kontrollera mailadressen");return}
+  if(await w(()=>db.collection("allowed").doc(em).set({role:rl,added:new Date().toISOString(),by:S.myEmail}),em+" har lagts till"))e.target.reset()});
+$("#main").addEventListener("keydown",e=>{const h=e.target.closest("h3[data-open],h3[data-sv]");if(h&&(e.key==="Enter"||e.key===" ")){e.preventDefault();h.dataset.sv?svDetail(h.dataset.sv):compDetail(h.dataset.open)}});
+$("#main").addEventListener("click",async e=>{const b=e.target.closest("button,h3[data-open],h3[data-sv]");if(!b)return;const d=b.dataset;
+  if(b.id==="expBtn")return exportData();
+  if(d.role){const a=S.allowed.find(x=>x.id===d.role);return w(()=>db.collection("allowed").doc(d.role).update({role:a.role==="admin"?"coach":"admin"}),"Rollen ändrad")}
+  if(d.unallow){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>db.collection("allowed").doc(d.unallow).delete(),"Borttagen")}
+  if(b.id==="addBk")return bkForm();if(b.id==="bkExcel")return bkExcel();
+  if(d.bktab||d.bkcancel||d.bkdel||d.bkpaid)return bkAction(d,b);
+  if(b.id==="addSv")return svForm();if(b.id==="addSlot")return slotForm();if(b.id==="manGroups")return groupsDialog();
+  if("gf" in d){S.groupF=d.gf;return render()}
+  if(d.day){S.day=d.day;return render()}
+  if(d.sess)return sessDialog(d.sess);
+  if(d.sv)return svDetail(d.sv);if(d.svm){const m=pd((S.svMonth||today.slice(0,7))+"-01");m.setMonth(m.getMonth()+ +d.svm);S.svMonth=ymd(m).slice(0,7);S.svDay="";return render()}
+  if(d.svreset){S.svMonth="";S.svDay="";return render()}
+  if("svday" in d){S.svDay=d.svday===S.svDay?"":d.svday;if(d.svday)S.svMonth=d.svday.slice(0,7);return render()}
+  if("wk" in d){S.week=+d.wk===0?mondayOf(today):addDays(S.week||mondayOf(today),+d.wk);S.day="";return render()}
+  if(d.svmine){if(!S.meCoach)return pickMe();const cur=svMine(d.svmine),nx=cur===""?"ja":cur==="ja"?"kanske":cur==="kanske"?"nej":"";b.disabled=true;await setSv(d.svmine,myId(),nx);b.disabled=false;return toast(nx==="ja"?"Du är med":nx==="kanske"?"Kanske – vet ej än":nx==="nej"?"Kan inte":"Ej svar")}
+  if(d.absent||d.unabsent||d.takesub||d.unsub||d.cancel||d.editslot)return trainAction(d,b);
+  if(b.id==="addComp")return compForm();if(b.id==="addCoach")return coachForm();if(b.id==="pickMe")return pickMe();
+  if(d.open)return compDetail(d.open);if(d.anm)return anmDialog(d.anm);
+  if("cf" in d){S.coachF=d.cf;return render()}if(d.cf2){S.coachF=d.cf2;return go("tavlingar")}
+  if(d.prof){S.profileId=d.prof;return go("profil")}if(d.claim)return claim(d.claim);if(d.contact){openContact.has(d.contact)?openContact.delete(d.contact):openContact.add(d.contact);return render()}
+  if(d.editcoach)return coachForm(coachById(d.editcoach));
+  if(d.unlink){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>db.collection("coaches").doc(d.unlink).update({userId:""}),"Kopplingen är borttagen")}
+  if(d.mine){if(!S.meCoach)return pickMe();const cur=myStatus(d.mine),nx=cur===""?"ja":cur==="ja"?"kanske":cur==="kanske"?"nej":"";b.disabled=true;await setAssign(d.mine,S.meCoach.id,nx);b.disabled=false;toast(nx==="ja"?"Du åker":nx==="kanske"?"Kanske – vet ej än":nx==="nej"?"Kan inte":"Ej svar")}
+});
+$("#dlgBody").addEventListener("click",async e=>{const b=e.target.closest("[data-claim]");if(b)return claim(b.dataset.claim);
+  const t=e.target.closest("[data-absent],[data-unabsent],[data-takesub],[data-unsub],[data-cancel],[data-editslot]");if(!t)return;const d=t.dataset;
+  if(d.absent||d.editslot)return trainAction(d,t);
+  const ok=await trainAction(d,t);if(ok&&dlg.open&&!t.dataset.sure)dlg.close();if(ok&&d.unabsent&&dlg.open)dlg.close()});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=b.dataset.copy;
+  try{await navigator.clipboard.writeText(t);toast("Adresserna är kopierade")}catch(err){open(`<h2>Mailadresser</h2><p class="note">Markera och kopiera:</p><textarea rows="4" style="width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card)" readonly>${esc(t)}</textarea><div class="row"><button class="btn" data-close>Stäng</button></div>`);$("#dlgBody textarea").select()}});
+fromHash();init();
+}
+</script>
+</body>
+</html>
