@@ -70,3 +70,25 @@ Reglerna kontrolleras av Googles servrar, så de går inte att kringgå från we
 
 ## Backup
 Under **Admin → Ladda ner backup** sparas all data som en fil. Ta en backup då och då.
+
+## Bokningssystem (individuell träning) – TESTVERSION
+
+| Sida | Adress |
+|---|---|
+| Coachappen med fliken **Bokningar** | `https://martin89jr-png.github.io/coacher/beta/` |
+| Publik bokningssida | `https://martin89jr-png.github.io/coacher/beta/boka.html` |
+
+Testversionen sparar bokningar i `test_bslots` / `test_bookings`, skilt från riktiga data. Övriga flikar i testversionen använder den riktiga datan.
+
+### Inställning av mailutskick (bekräftelse, påminnelse 2 h innan, avbokning)
+1. Skapa ett Gmail-konto för klubben, t.ex. `angbysk.bokning@gmail.com`.
+2. Slå på **tvåstegsverifiering** på kontot (myaccount.google.com → Säkerhet).
+3. Skapa ett **applösenord** (myaccount.google.com/apppasswords), namn t.ex. "Bokning". Spara de 16 tecknen.
+4. Firebase → kugghjulet → **Projektinställningar → Tjänstkonton → Generera ny privat nyckel**. En JSON-fil laddas ner. Lägg den aldrig i repot.
+5. GitHub-repot → **Settings → Secrets and variables → Actions → New repository secret**, lägg till:
+   - `FIREBASE_SERVICE_ACCOUNT` = hela innehållet i JSON-filen
+   - `GMAIL_USER` = Gmail-adressen
+   - `GMAIL_APP_PASSWORD` = applösenordet (utan mellanslag)
+6. Testa: GitHub → **Actions → Bokningsmail → Run workflow**. Körningen sker sedan automatiskt var 10:e minut.
+
+Obs: GitHub pausar schemalagda körningar om repot inte ändrats på 60 dagar. Du får då ett mail från GitHub; tryck "Enable workflow" under Actions.
