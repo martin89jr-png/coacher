@@ -11,6 +11,10 @@ const SITE = process.env.SITE_URL || "https://martin89jr-png.github.io/coacher/"
 const PREFIXES = (process.env.BOOK_PREFIXES || "test_,").split(",");   // "test_" = testversionen, "" = riktiga
 const DRY = process.env.DRY_RUN === "1";
 
+if (!process.env.FIREBASE_SERVICE_ACCOUNT || !process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+  console.log("Mailutskick är inte inställt än (saknar hemligheter i GitHub). Hoppar över.");
+  process.exit(0);
+}
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = admin.firestore();
 const mail = nodemailer.createTransport({ service: "gmail", auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
