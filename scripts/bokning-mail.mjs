@@ -56,7 +56,7 @@ for (const P of PREFIXES) {
   for (const d of (await col.where("confirmSent", "==", false).get()).docs) {
     const b = d.data(); if (b.status !== "booked") { await d.ref.update({ confirmSent: true }); continue; }
     await send(b.email, `${tag}Bokningsbekräftelse: ${when(b)}`, "Din tid är bokad", [`Hej ${esc(b.name.split(" ")[0])}!`, "Tack för din bokning av individuell träning.", detail(b), INV, "Du får en påminnelse två timmar innan. Behöver du avboka gör du det via knappen nedan."], ["Visa eller avboka bokningen", link(d.id)]);
-    if (coachMail[b.coach]) await send(coachMail[b.coach], `${tag}Ny bokning: ${when(b)}`, "Ny bokning", [`${esc(b.name)} har bokat en tid hos dig.`, detail(b), `Mail: ${esc(b.email)}<br>Telefon: ${esc(b.phone)}<br>Födelsedatum: ${esc(b.birth)}`, "Kom ihåg att faktura ska skickas till kundens e-post."]);
+    if (coachMail[b.coach]) await send(coachMail[b.coach], `${tag}Ny bokning: ${b.name}, ${when(b)}`, "Ny bokning", [`<b>${esc(b.name)}</b> har bokat en tid hos dig.`, `<b>Bokad av</b><br>Namn: ${esc(b.name)}<br>Födelsedatum: ${esc(b.birth)}<br>Mail: ${esc(b.email)}<br>Telefon: ${esc(b.phone)}`, detail(b)]);
     await d.ref.update({ confirmSent: true }); sent++;
   }
   // 2) Påminnelser 2 timmar innan
@@ -74,7 +74,7 @@ for (const P of PREFIXES) {
       await send(b.email, `${tag}Din tid är avbokad: ${when(b)}`, "Tyvärr har tränaren avbokat", [`Hej ${esc(b.name.split(" ")[0])}!`, "Din bokade tid har tyvärr avbokats av tränaren.", detail(b), `Anledning: ${esc(b.cancelReason)}`, "Välkommen att boka en ny tid."], ["Se lediga tider", SITE + page]);
     } else {
       await send(b.email, `${tag}Avbokning bekräftad: ${when(b)}`, "Din avbokning är klar", [`Hej ${esc(b.name.split(" ")[0])}!`, "Vi har tagit emot din avbokning.", detail(b)], ["Boka en ny tid", SITE + page]);
-      if (coachMail[b.coach]) await send(coachMail[b.coach], `${tag}Avbokning: ${when(b)}`, "En kund har avbokat", [`${esc(b.name)} har avbokat sin tid. Tiden är ledig att boka igen.`, detail(b), `Anledning: ${esc(b.cancelReason)}`]);
+      if (coachMail[b.coach]) await send(coachMail[b.coach], `${tag}Avbokning: ${b.name}, ${when(b)}`, "En kund har avbokat", [`<b>${esc(b.name)}</b> har avbokat sin tid. Tiden är ledig att boka igen.`, `<b>Avbokad av</b><br>Namn: ${esc(b.name)}<br>Mail: ${esc(b.email)}<br>Telefon: ${esc(b.phone)}`, detail(b), `Anledning: ${esc(b.cancelReason)}`]);
     }
     await d.ref.update({ cancelSent: true }); sent++;
   }
