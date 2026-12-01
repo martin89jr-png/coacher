@@ -101,45 +101,66 @@ service cloud.firestore {
     }
 
     // ---------- BOKNING AV INDIVIDUELL TRÄNING ----------
-    // Gäller både den riktiga versionen (bslots/bookings) och testversionen (test_bslots/test_bookings).
-    function bkColFor(slotCol) { return slotCol == 'bslots' ? 'bookings' : 'test_bookings'; }
-    function slColFor(bkCol) { return bkCol == 'bookings' ? 'bslots' : 'test_bslots'; }
+    // Riktiga versionen: bslots + bookings. Testversionen: test_bslots + test_bookings.
     function canManageSlot(coachId) { return isAllowed() && (isAdmin() || ownsCoach(coachId)); }
 
-    // Bokningsbara tider: alla (även utan inloggning) får läsa, eftersom de inte innehåller personuppgifter.
-    match /{slotCol}/{slotId} {
-      allow read: if slotCol in ['bslots', 'test_bslots'];
-      allow create: if slotCol in ['bslots', 'test_bslots'] &&
-        request.resource.data.status == 'open' && request.resource.data.bookingId == '' &&
+    // Bokningsbara tider (inga personuppgifter): alla får läsa, även utan inloggning.
+    function slotCreateOk() {
+      return request.resource.data.status == 'open' && request.resource.data.bookingId == '' &&
         request.resource.data.startAt is timestamp && request.resource.data.price is number &&
         canManageSlot(request.resource.data.coach);
-      allow update: if slotCol in ['bslots', 'test_bslots'] && (
-        // tränaren/admin ändrar sin tid
-        canManageSlot(resource.data.coach) ||
-        // en kund bokar en ledig tid (samtidigt som bokningen skapas)
+    }
+    function slotUpdateOk(bkCol, slotId) {
+      return canManageSlot(resource.data.coach) ||
+        // kund bokar ledig tid (i samma skrivning som bokningen skapas)
         (resource.data.status == 'open' && request.time < resource.data.startAt &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'bookingId']) &&
           request.resource.data.status == 'booked' &&
-          getAfter(/databases/$(database)/documents/$(bkColFor(slotCol))/$(request.resource.data.bookingId)).data.slot == slotId) ||
-        // en kund avbokar (samtidigt som bokningen markeras avbokad)
+          getAfter(/databases/$(database)/documents/$(bkCol)/$(request.resource.data.bookingId)).data.slot == slotId) ||
+        // kund avbokar (i samma skrivning som bokningen markeras avbokad)
         (resource.data.status == 'booked' &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'bookingId']) &&
           request.resource.data.status == 'open' && request.resource.data.bookingId == '' &&
-          getAfter(/databases/$(database)/documents/$(bkColFor(slotCol))/$(resource.data.bookingId)).data.status == 'cancelled_customer')
-      );
-      allow delete: if slotCol in ['bslots', 'test_bslots'] &&
-        resource.data.status != 'booked' && canManageSlot(resource.data.coach);
+          getAfter(/databases/$(database)/documents/$(bkCol)/$(resource.data.bookingId)).data.status == 'cancelled_customer');
+    }
+    function slotDeleteOk() { return resource.data.status != 'booked' && canManageSlot(resource.data.coach); }
+
+    match /bslots/{slotId} {
+      allow read: if true;
+      allow create: if slotCreateOk();
+      allow update: if slotUpdateOk('bookings', slotId);
+      allow delete: if slotDeleteOk();
+    }
+    match /test_bslots/{slotId} {
+      allow read: if true;
+      allow create: if slotCreateOk();
+      allow update: if slotUpdateOk('test_bookings', slotId);
+      allow delete: if slotDeleteOk();
     }
 
-    // Bokningar: innehåller personuppgifter.
-    // - Kunden kan bara läsa sin egen bokning via den hemliga länken (dokument-id:t), inte lista andras.
-    // - Inloggade tränare kan se alla bokningar.
-    match /{bkCol}/{bookingId} {
-      allow get: if bkCol in ['bookings', 'test_bookings'];
-      allow list: if bkCol in ['bookings', 'test_bookings'] && isAllowed();
-      allow create: if bkCol in ['bookings', 'test_bookings'] && validNewBooking(bkCol, bookingId);
-      allow update: if bkCol in ['bookings', 'test_bookings'] && (
-        // kunden avbokar via sin länk, före tiden, och anger anledning
+    // Bokningar (personuppgifter): kunden läser bara sin egen via den hemliga länken (dokument-id),
+    // inloggade tränare kan lista alla.
+    function bookingCreateOk(slCol, bookingId) {
+      return bookingId.size() >= 18 &&
+        request.resource.data.keys().hasOnly(['slot', 'slotDate', 'start', 'end', 'hall', 'price', 'coach', 'coachName', 'startAt',
+          'name', 'birth', 'email', 'phone', 'consent', 'status', 'paid', 'created',
+          'confirmSent', 'reminderSent', 'cancelSent', 'cancelReason', 'cancelledAt']) &&
+        request.resource.data.status == 'booked' && request.resource.data.paid == false && request.resource.data.consent == true &&
+        request.resource.data.confirmSent == false && request.resource.data.reminderSent == false && request.resource.data.cancelSent == false &&
+        request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80 &&
+        request.resource.data.birth is string && request.resource.data.birth.matches('(19|20)[0-9]{6}') &&
+        request.resource.data.email is string && request.resource.data.email.size() <= 120 && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+') &&
+        request.resource.data.phone is string && request.resource.data.phone.size() >= 6 && request.resource.data.phone.size() <= 30 &&
+        getAfter(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.status == 'booked' &&
+        getAfter(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.bookingId == bookingId &&
+        get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.price == request.resource.data.price &&
+        get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.coach == request.resource.data.coach &&
+        get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.date == request.resource.data.slotDate &&
+        get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.start == request.resource.data.start;
+    }
+    function bookingUpdateOk() {
+      return
+        // kunden avbokar via sin länk, före tiden, med anledning
         (resource.data.status == 'booked' && request.time < resource.data.startAt &&
           request.resource.data.status == 'cancelled_customer' &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt']) &&
@@ -148,27 +169,22 @@ service cloud.firestore {
         // tränaren/admin avbokar eller markerar betald
         (canManageSlot(resource.data.coach) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt', 'cancelledBy', 'paid']) &&
-          request.resource.data.status in ['booked', 'cancelled_coach'])
-      );
-      allow delete: if bkCol in ['bookings', 'test_bookings'] && isAdmin();
+          request.resource.data.status in ['booked', 'cancelled_coach']);
     }
 
-    function validNewBooking(bkCol, bookingId) {
-      let d = request.resource.data;
-      let sl = getAfter(/databases/$(database)/documents/$(slColFor(bkCol))/$(d.slot)).data;
-      return bookingId.size() >= 20 &&
-        d.keys().hasOnly(['slot', 'slotDate', 'start', 'end', 'hall', 'price', 'coach', 'coachName', 'startAt',
-          'name', 'birth', 'email', 'phone', 'consent', 'status', 'paid', 'created',
-          'confirmSent', 'reminderSent', 'cancelSent', 'cancelReason', 'cancelledAt']) &&
-        d.status == 'booked' && d.paid == false && d.consent == true &&
-        d.confirmSent == false && d.reminderSent == false && d.cancelSent == false &&
-        d.name is string && d.name.size() >= 2 && d.name.size() <= 80 &&
-        d.birth is string && d.birth.matches('^(19|20)[0-9]{6}$') &&
-        d.email is string && d.email.size() <= 120 && d.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
-        d.phone is string && d.phone.size() >= 6 && d.phone.size() <= 30 &&
-        sl.status == 'booked' && sl.bookingId == bookingId &&
-        d.price == sl.price && d.coach == sl.coach && d.startAt == sl.startAt &&
-        d.slotDate == sl.date && d.start == sl.start && d.hall == sl.hall;
+    match /bookings/{bookingId} {
+      allow get: if true;
+      allow list: if isAllowed();
+      allow create: if bookingCreateOk('bslots', bookingId);
+      allow update: if bookingUpdateOk();
+      allow delete: if isAdmin();
+    }
+    match /test_bookings/{bookingId} {
+      allow get: if true;
+      allow list: if isAllowed();
+      allow create: if bookingCreateOk('test_bslots', bookingId);
+      allow update: if bookingUpdateOk();
+      allow delete: if isAdmin();
     }
 
     // Senast inloggad: var och en skriver bara sin egen rad, alla behöriga kan läsa.

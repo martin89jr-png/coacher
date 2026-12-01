@@ -366,7 +366,7 @@ function resolveMe(){
   $("#meBtn").textContent=S.meCoach?"Inloggad som "+S.meCoach.name:"Vem är du?";
 }
 async function w(fn,ok){
-  try{await fn();if(ok)toast(ok);return true}catch(e){toast(e&&e.code==="permission-denied"?"Du har inte behörighet att göra det":"Det gick inte att spara ("+(e&&e.code||"fel")+")");return false}
+  try{await fn();if(ok)toast(ok);return true}catch(e){toast(e&&e.code==="permission-denied"?(isAdmin()?"Nekad av säkerhetsreglerna – är senaste firestore.rules publicerad i Firebase?":"Du har inte behörighet att göra det"):"Det gick inte att spara ("+(e&&e.code||"fel")+")");return false}
 }
 async function setAssign(compId,coachId,status){
   const ref=db.collection("assign").doc(compId+"__"+coachId);
@@ -730,7 +730,7 @@ function bkForm(){
    <label>Första starttid<input type="time" name="start" required value="16:00"></label>
    <label>Längd per tid (min)<input type="number" name="len" min="15" max="240" step="5" value="60"></label>
    <label>Antal tider i rad<input type="number" name="count" min="1" max="12" value="1"></label>
-   <label>Pris per tid (kr)<input type="number" name="price" min="0" step="10" value="${esc(S.lastPrice||300)}"></label>
+   <label>Pris per tid (kr)<input type="number" name="price" min="0" step="1" inputmode="numeric" value="${esc(S.lastPrice||300)}"></label>
    <label class="w">Upprepa varje vecka i<select name="weeks">${[1,2,3,4,6,8,10,12].map(n=>`<option value="${n}">${n===1?"bara den här veckan":n+" veckor"}</option>`).join("")}</select></label>
    <label class="w">Info till kunden (valfritt)<input name="note" placeholder="t.ex. Ta med eget racket"></label>
    <p class="note w" style="margin:0" id="bkPrev"></p>
