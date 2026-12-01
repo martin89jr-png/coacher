@@ -679,14 +679,16 @@ const slotStart=sl=>new Date(sl.date+"T"+(sl.start||"00:00"));
 function bookingOf(sl){return sl.bookingId?S.bookings.find(b=>b.id===sl.bookingId):null}
 function bkSlotCard(sl){
   const c=coachById(sl.coach),b=bookingOf(sl),past=slotStart(sl)<new Date(),mineOrAdmin=isAdmin()||sl.coach===myId();
-  const st=sl.status==="booked"?["Bokad","var(--ja)"]:sl.status==="cancelled"?["Inställd","var(--none)"]:["Ledig","var(--blue2)"];
-  let who="";
+  const st=sl.status==="booked"?["Bokad","var(--ja)"]:sl.status==="cancelled"?["Inställd","var(--none)"]:sl.status==="closed"?["Stängd – sen avbokning","var(--kanske)"]:["Ledig","var(--blue2)"];
+  let who="";const lastCx=sl.status!=="booked"?S.bookings.filter(x=>x.slot===sl.id&&x.status!=="booked").sort((a,b)=>(b.cancelledAt||"").localeCompare(a.cancelledAt||""))[0]:null;
   if(b&&mineOrAdmin)who=`<div class="bkwho"><b>${esc(b.name)}</b> · född ${esc(b.birth||"")}<br><a href="mailto:${esc(b.email)}">${esc(b.email)}</a> · <a href="tel:${esc(telHref(b.phone))}">${esc(b.phone)}</a><br>${esc(CAT[b.category]||"")} · ${esc(kr(b.price))} ${b.paid?`<span class="stag" style="--sc:var(--ja)">Betald</span>`:b.invoiced?`<span class="stag" style="--sc:var(--blue2)">Fakturerad</span>`:`<span class="stag" style="--sc:var(--kanske)">Ej fakturerad</span>`}</div>`;
   else if(b)who=`<div class="note">Bokad av ${esc(b.name.split(" ")[0])}</div>`;
+  if(!b&&lastCx&&mineOrAdmin)who=`<div class="bkwho">Senast avbokad av <b>${esc(lastCx.name)}</b>${lastCx.status==="cancelled_coach"?" (av tränaren)":""}: ${esc(lastCx.cancelReason||"")}</div>`;
   let btns="";
   if(mineOrAdmin&&!past){
     if(sl.status==="booked")btns+=`<button class="btn small ghost" data-bkcancel="${esc(sl.id)}">Avboka (tränare)</button>`;
-    if(sl.status==="open")btns+=`<button class="btn small ghost" data-bkdel="${esc(sl.id)}" style="color:#d6336c">Ta bort tid</button>`;
+    if(sl.status==="open"||sl.status==="closed")btns+=`<button class="btn small ghost" data-bkdel="${esc(sl.id)}" style="color:#d6336c">Ta bort tid</button>`;
+    if(sl.status==="closed")btns+=`<button class="btn small ghost" data-bkreopen="${esc(sl.id)}">Öppna för bokning igen</button>`;
   }
   if(b&&mineOrAdmin&&b.status==="booked")btns+=`<button class="btn small ghost" data-bkinv="${esc(b.id)}">${b.invoiced?"Ångra fakturerad":"Markera fakturerad"}</button><button class="btn small ghost" data-bkpaid="${esc(b.id)}">${b.paid?"Markera ej betald":"Markera betald"}</button>`;
   return `<article class="sess ${sl.status==="cancelled"?"cancelled":""}" style="--tc:${st[1]}"><div class="stime"><b>${esc(sl.start)}</b><span>${esc(sl.end||"")}</span></div>
@@ -725,7 +727,7 @@ function bkView(){
    <div class="publink"><span>Publik bokningssida:</span><a href="${esc(PUBLIC_URL)}" target="_blank" rel="noopener">${esc(PUBLIC_URL.replace(/^https?:\/\//,""))}</a><button type="button" class="btn small ghost" data-copy="${esc(PUBLIC_URL)}">Kopiera länk</button>${isAdmin()?`<button type="button" class="btn small ghost" id="bkExcel">Ladda ner Excel</button>`:""}</div>${tabs}`;
   if(tab==="stat")return head+bkStats();
   const byDay={};slots.forEach(s=>(byDay[s.date]=byDay[s.date]||[]).push(s));
-  return head+`<div class="gfbar">${S.meCoach?`<label class="chip"><input type="checkbox" id="bkMine" ${mine?"checked":""}> Bara mina tider</label>`:""}<label class="gfsel"><select id="bkStatus" aria-label="Status"><option value="">Alla statusar</option><option value="open" ${fs==="open"?"selected":""}>Lediga</option><option value="booked" ${fs==="booked"?"selected":""}>Bokade</option><option value="cancelled" ${fs==="cancelled"?"selected":""}>Inställda</option></select></label></div>
+  return head+`<div class="gfbar">${S.meCoach?`<label class="chip"><input type="checkbox" id="bkMine" ${mine?"checked":""}> Bara mina tider</label>`:""}<label class="gfsel"><select id="bkStatus" aria-label="Status"><option value="">Alla statusar</option><option value="open" ${fs==="open"?"selected":""}>Lediga</option><option value="booked" ${fs==="booked"?"selected":""}>Bokade</option><option value="cancelled" ${fs==="cancelled"?"selected":""}>Inställda</option><option value="closed" ${fs==="closed"?"selected":""}>Stängda (sen avbokning)</option></select></label></div>
    ${Object.keys(byDay).length?Object.entries(byDay).map(([d,l])=>`<h2 class="month ${d===today?"tday":""}">${esc(longDay(d))}</h2><div class="list">${l.map(bkSlotCard).join("")}</div>`).join(""):`<div class="empty">${mine?"Du har inga kommande tider. Tryck \"+ Lägg ut tider\".":"Inga tider."}</div>`}`}
 function bkForm(){
   open(`<h2>Lägg ut tider</h2><form id="bkF" class="f">
@@ -762,24 +764,35 @@ function bkCoachCancel(slotId){const sl=S.bslots.find(x=>x.id===slotId),b=sl&&bo
   $("#bkcF").onsubmit=async e=>{e.preventDefault();const r=e.target.r.value.trim();
     if(await w(async()=>{const bt=writeBatch(fs);if(b)bt.update(doc(fs,COL_BK,b.id),{status:"cancelled_coach",cancelReason:r,cancelledAt:new Date().toISOString(),cancelledBy:S.myEmail||""});
       bt.update(doc(fs,COL_SL,sl.id),{status:"cancelled",cancelReason:r});await bt.commit()},"Tiden är avbokad"))dlg.close()}}
-async function bkExcel(){
+function bkExcelDialog(){
+  const ds=[...S.bookings.map(b=>b.slotDate),...S.bslots.map(s=>s.date)].filter(Boolean).sort();
+  const from=S.xFrom||today.slice(0,8)+"01",to=S.xTo||(ds.length?ds[ds.length-1]:today);
+  open(`<h2>Ladda ner Excel</h2><form id="xF" class="f"><label>Från datum<input type="date" name="from" required value="${esc(from)}"></label><label>Till datum<input type="date" name="to" required value="${esc(to<from?from:to)}"></label>
+   <div class="w row" style="justify-content:flex-start">${[["Denna månad",today.slice(0,8)+"01",ymd(new Date(pd(today).getFullYear(),pd(today).getMonth()+1,0))],["Förra månaden",ymd(new Date(pd(today).getFullYear(),pd(today).getMonth()-1,1)),ymd(new Date(pd(today).getFullYear(),pd(today).getMonth(),0))],["I år",today.slice(0,4)+"-01-01",today.slice(0,4)+"-12-31"],["Allt",ds[0]||today,ds[ds.length-1]||today]].map(([l,a,b])=>`<button type="button" class="btn small ghost" data-xr="${a}|${b}">${l}</button>`).join("")}</div>
+   <p class="note w" style="margin:0" id="xCount"></p>
+   <div class="row w"><button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Ladda ner</button></div></form>`);
+  const f=$("#xF"),cnt=()=>{const a=f.from.value,b=f.to.value;$("#xCount").textContent=`${S.bookings.filter(x=>x.slotDate>=a&&x.slotDate<=b).length} bokningar och ${S.bslots.filter(x=>x.date>=a&&x.date<=b).length} utlagda tider i perioden.`};
+  f.addEventListener("input",cnt);f.querySelectorAll("[data-xr]").forEach(b=>b.onclick=()=>{const [a,c]=b.dataset.xr.split("|");f.from.value=a;f.to.value=c;cnt()});cnt();
+  f.onsubmit=e=>{e.preventDefault();if(f.to.value<f.from.value)return toast("Slutdatum är före startdatum");S.xFrom=f.from.value;S.xTo=f.to.value;bkExcel(f.from.value,f.to.value).then(()=>dlg.close())}}
+async function bkExcel(from="0000-00-00",to="9999-99-99"){
   if(!window.XLSX){toast("Laddar Excel-stöd…");await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)}).catch(()=>{})}
   if(!window.XLSX)return toast("Kunde inte ladda Excel-stöd");
   const row=b=>({"Datum":b.slotDate,"Start":b.start,"Slut":b.end,"Hall":b.hall,"Tränare":(coachById(b.coach)||{}).name||b.coachName||"","Kategori":CAT[b.category]||"","Pris (kr)":+b.price||0,"Status":bkStatusTxt[b.status]||b.status,"Fakturerad":b.invoiced?"Ja":"Nej","Betald":b.paid?"Ja":"Nej","Namn":b.name,"Födelsedatum":b.birth,"Mail":b.email,"Telefon":b.phone,"Bokad":(b.created||"").replace("T"," ").slice(0,16),"Avbokad":(b.cancelledAt||"").replace("T"," ").slice(0,16),"Anledning avbokning":b.cancelReason||""});
   const HEAD=["Datum","Start","Slut","Hall","Tränare","Kategori","Pris (kr)","Status","Fakturerad","Betald","Namn","Födelsedatum","Mail","Telefon","Bokad","Avbokad","Anledning avbokning"];
-  const sorted=S.bookings.slice().sort((a,b)=>(a.slotDate+a.start).localeCompare(b.slotDate+b.start));
+  const sorted=S.bookings.filter(b=>b.slotDate>=from&&b.slotDate<=to).sort((a,b)=>(a.slotDate+a.start).localeCompare(b.slotDate+b.start));
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sorted.filter(b=>b.status==="booked").map(row),{header:HEAD}),"Bokade");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sorted.filter(b=>b.status!=="booked").map(row),{header:HEAD}),"Avbokade");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sorted.map(row),{header:HEAD}),"Alla bokningar");
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.bslots.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(s=>({"Datum":s.date,"Start":s.start,"Slut":s.end,"Hall":s.hall,"Tränare":(coachById(s.coach)||{}).name||s.coachName||"","Öppen för":{both:"Båda",youth:"Barn & Ungdom",adult:"Vuxen/Senior"}[slotCats(s)],"Pris ungdom (kr)":slotCats(s)==="adult"?"":(s.priceYouth??s.price??""),"Pris vuxen (kr)":slotCats(s)==="youth"?"":(s.priceAdult??s.price??""),"Status":{open:"Ledig",booked:"Bokad",cancelled:"Inställd"}[s.status]||s.status}))),"Utlagda tider");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.bslots.filter(s=>s.date>=from&&s.date<=to).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(s=>({"Datum":s.date,"Start":s.start,"Slut":s.end,"Hall":s.hall,"Tränare":(coachById(s.coach)||{}).name||s.coachName||"","Öppen för":{both:"Båda",youth:"Barn & Ungdom",adult:"Vuxen/Senior"}[slotCats(s)],"Pris ungdom (kr)":slotCats(s)==="adult"?"":(s.priceYouth??s.price??""),"Pris vuxen (kr)":slotCats(s)==="youth"?"":(s.priceAdult??s.price??""),"Status":{open:"Ledig",booked:"Bokad",cancelled:"Inställd",closed:"Stängd (sen avbokning)"}[s.status]||s.status}))),"Utlagda tider");
   wb.SheetNames.forEach(n=>{const ws=wb.Sheets[n];ws["!cols"]=[12,7,7,18,16,14,9,18,10,7,22,12,26,14,16,16,30].map(w=>({wch:w}))});
-  XLSX.writeFile(wb,`bokningar-${BKP?"test-":""}${today}.xlsx`)}
+  XLSX.writeFile(wb,`bokningar-${BKP?"test-":""}${from>"0000"?from+"_till_"+to:today}.xlsx`)}
 async function bkAction(d,b){
   if(d.bktab){S.bkTab=d.bktab;return render()}
   if(d.bkcancel)return bkCoachCancel(d.bkcancel);
   if(d.bkdel){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>deleteDoc(doc(fs,COL_SL,d.bkdel)),"Tiden är borttagen")}
   if(d.bkinv){const x=S.bookings.find(y=>y.id===d.bkinv);return w(()=>updateDoc(doc(fs,COL_BK,d.bkinv),{invoiced:!x.invoiced}),x.invoiced?"Ej fakturerad":"Markerad som fakturerad")}
+  if(d.bkreopen)return w(()=>updateDoc(doc(fs,COL_SL,d.bkreopen),{status:"open",bookingId:""}),"Tiden är öppen för bokning igen");
   if(d.bkpaid){const x=S.bookings.find(y=>y.id===d.bkpaid);return w(()=>updateDoc(doc(fs,COL_BK,d.bkpaid),{paid:!x.paid}),x.paid?"Markerad som ej betald":"Markerad som betald")}
 }
 
@@ -893,8 +906,8 @@ $("#main").addEventListener("click",async e=>{const b=e.target.closest("button,h
   if(b.id==="expBtn")return exportData();
   if(d.role){const a=S.allowed.find(x=>x.id===d.role);return w(()=>db.collection("allowed").doc(d.role).update({role:a.role==="admin"?"coach":"admin"}),"Rollen ändrad")}
   if(d.unallow){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>db.collection("allowed").doc(d.unallow).delete(),"Borttagen")}
-  if(b.id==="addBk")return bkForm();if(b.id==="bkExcel")return bkExcel();
-  if(d.bktab||d.bkcancel||d.bkdel||d.bkpaid||d.bkinv)return bkAction(d,b);
+  if(b.id==="addBk")return bkForm();if(b.id==="bkExcel")return bkExcelDialog();
+  if(d.bktab||d.bkcancel||d.bkdel||d.bkpaid||d.bkinv||d.bkreopen)return bkAction(d,b);
   if(b.id==="addSv")return svForm();if(b.id==="addSlot")return slotForm();if(b.id==="manGroups")return groupsDialog();
   if("gf" in d){S.groupF=d.gf;return render()}
   if(d.day){S.day=d.day;return render()}

@@ -34,7 +34,8 @@ function html(title, lines, button) {
   ${button ? `<p style="margin:16px 0 0"><a href="${button[1]}" style="background:#1747a6;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold">${esc(button[0])}</a></p>` : ""}</div></div>`;
 }
 async function send(to, subject, title, lines, button) {
-  const text = lines.map(l => l.replace(/<[^>]+>/g, "")).join("\n\n") + (button ? `\n\n${button[0]}: ${button[1]}` : "");
+  const plain = l => l.replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  const text = lines.map(plain).join("\n\n") + (button ? `\n\n${button[0]}: ${button[1]}` : "");
   if (DRY) { console.log("[DRY]", to, subject); return true; }
   try { await mail.sendMail({ from: FROM, to, subject, text, html: html(title, lines, button) }); console.log("Skickat:", subject, "→", to); return true; }
   catch (e) { console.error("Kunde inte skicka till", to, "-", e.message); return false; }
@@ -72,10 +73,11 @@ for (const P of PREFIXES) {
   for (const d of (await col.where("cancelSent", "==", false).get()).docs) {
     const b = d.data(); if (b.status === "booked") continue;
     if (b.status === "cancelled_coach") {
-      await send(b.email, `${tag}Din tid är avbokad: ${when(b)}`, "Tyvärr har tränaren avbokat", [`Hej ${esc(b.name.split(" ")[0])}!`, "Din bokade tid har tyvärr avbokats av tränaren.", detail(b), `Anledning: ${esc(b.cancelReason)}`, "Välkommen att boka en ny tid."], ["Se lediga tider", SITE + page]);
+      await send(b.email, `${tag}Din tid är avbokad: ${when(b)}`, "Tyvärr har tränaren avbokat", [`Hej ${esc(b.name.split(" ")[0])}!`, "Din bokade tid har tyvärr avbokats av tränaren.", detail(b), `<b>Anledning:</b> ${esc(b.cancelReason)}`, "Välkommen att boka en ny tid."], ["Se lediga tider", SITE + page]);
     } else {
-      await send(b.email, `${tag}Avbokning bekräftad: ${when(b)}`, "Din avbokning är klar", [`Hej ${esc(b.name.split(" ")[0])}!`, "Vi har tagit emot din avbokning.", detail(b)], ["Boka en ny tid", SITE + page]);
-      if (coachMail[b.coach]) await send(coachMail[b.coach], `${tag}Avbokning: ${b.name}, ${when(b)}`, "En kund har avbokat", [`<b>${esc(b.name)}</b> har avbokat sin tid. Tiden är ledig att boka igen.`, `<b>Avbokad av</b><br>Namn: ${esc(b.name)}<br>Mail: ${esc(b.email)}<br>Telefon: ${esc(b.phone)}`, detail(b), `Anledning: ${esc(b.cancelReason)}`]);
+      const late = (b.startAt?.toMillis?.() ?? 0) - (Date.parse(b.cancelledAt) || Date.now()) < 2 * 3600e3;
+      await send(b.email, `${tag}Avbokning bekräftad: ${when(b)}`, "Din avbokning är klar", [`Hej ${esc(b.name.split(" ")[0])}!`, "Vi har tagit emot din avbokning.", detail(b), `<b>Din anledning:</b> ${esc(b.cancelReason)}`], ["Boka en ny tid", SITE + page]);
+      if (coachMail[b.coach]) await send(coachMail[b.coach], `${tag}Avbokning: ${b.name}, ${when(b)}`, "En kund har avbokat", [`<b>${esc(b.name)}</b> har avbokat sin tid.`, `<b>Anledning:</b> ${esc(b.cancelReason)}`, `<b>Avbokad av</b><br>Namn: ${esc(b.name)}<br>Mail: ${esc(b.email)}<br>Telefon: ${esc(b.phone)}`, detail(b), late ? "Avbokningen kom mindre än 2 timmar innan, så tiden har stängts och går inte att boka igen. Du kan öppna den i appen om du vill." : "Tiden är öppen för bokning igen."]);
     }
     await d.ref.update({ cancelSent: true }); sent++;
   }

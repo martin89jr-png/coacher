@@ -119,10 +119,13 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'bookingId']) &&
           request.resource.data.status == 'booked' &&
           getAfter(/databases/$(database)/documents/$(bkCol)/$(request.resource.data.bookingId)).data.slot == slotId) ||
-        // kund avbokar (i samma skrivning som bokningen markeras avbokad)
+        // kund avbokar (i samma skrivning som bokningen markeras avbokad).
+        // Tiden öppnas igen bara om det är minst 2 timmar kvar, annars stängs den.
         (resource.data.status == 'booked' &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'bookingId']) &&
-          request.resource.data.status == 'open' && request.resource.data.bookingId == '' &&
+          request.resource.data.bookingId == '' &&
+          ((request.resource.data.status == 'open' && request.time + duration.value(2, 'h') <= resource.data.startAt) ||
+           request.resource.data.status == 'closed') &&
           getAfter(/databases/$(database)/documents/$(bkCol)/$(resource.data.bookingId)).data.status == 'cancelled_customer');
     }
     function slotDeleteOk() { return resource.data.status != 'booked' && canManageSlot(resource.data.coach); }
