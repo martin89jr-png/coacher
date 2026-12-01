@@ -18,4 +18,4 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          BOOK_PREFIXES: "test_"     # lägg till ",": "test_," när bokningen går live
+          BOOK_PREFIXES: "test_,"    # test_ = testsidan, tom = riktiga bokningar
