@@ -39,7 +39,7 @@ main{max-width:1000px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .cch.on{border-color:var(--blue2);box-shadow:inset 0 0 0 2px var(--blue2)}
 .av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 18px "Barlow Condensed",Barlow,sans-serif;background:var(--cc)}
 .cch b{font-size:14px;text-align:center;line-height:1.2}.cch>span:last-child{font-size:12px;color:var(--mute)}.cch .av{color:#fff}
-.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 6px}
 .filters label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
 select,input,textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
 .count{color:var(--mute);font-size:14px;margin:6px 0 0}
@@ -66,10 +66,11 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;color:var(--blue
 fieldset.cat{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}fieldset.cat legend{font-size:14px;font-weight:600;padding:0 0 4px}
 .catopt{display:flex!important;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.catopt:has(input:checked){border-color:var(--blue2);box-shadow:inset 0 0 0 2px var(--blue2)}.catopt input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--blue2)}.catopt span{display:grid;line-height:1.25}.catopt small{color:var(--mute);font-size:14px}
 @media(max-width:420px){fieldset.cat{grid-template-columns:1fr}}
+fieldset.cat.one{grid-template-columns:1fr}.only{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--ball) 16%,transparent);color:light-dark(#a3470a,#ffb27a)}
 .copyl{display:flex;gap:6px}.copyl input{font-size:14px}
 .status{display:inline-block;font-weight:700;font-size:13px;padding:2px 10px;border-radius:6px;background:color-mix(in srgb,var(--sc) 15%,transparent);color:var(--sc)}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 16px 30px}
-@media(max-width:640px){.filters{grid-template-columns:1fr 1fr}.filters label:first-child{grid-column:1/-1}.slot{grid-template-columns:58px minmax(0,1fr)}.slot .btn{grid-column:1/-1}.t b{font-size:21px}}
+@media(max-width:640px){.filters{grid-template-columns:1fr 1fr}.slot{grid-template-columns:58px minmax(0,1fr)}.slot .btn{grid-column:1/-1}.t b{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -101,12 +102,14 @@ const kr=n=>(+n||0).toLocaleString("sv-SE")+" kr";
 const CAT={youth:"Barn & Ungdom (t.o.m. 20 år)",adult:"Vuxen/Senior"};
 const ageOn=(birth,date)=>{const b=new Date(+birth.slice(0,4),+birth.slice(4,6)-1,+birth.slice(6,8)),d=pd(date);let a=d.getFullYear()-b.getFullYear();if(d<new Date(d.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
 const priceFor=(s,c)=>c==="adult"?s.priceAdult:s.priceYouth;
+const catsOf=s=>s.cats||"both";const allowed=s=>catsOf(s)==="both"?["youth","adult"]:[catsOf(s)];
+const priceLine=s=>catsOf(s)==="youth"?`<span class="only">Endast Barn & Ungdom</span> <span class="price">${esc(kr(s.priceYouth))}</span>`:catsOf(s)==="adult"?`<span class="only">Endast Vuxen/Senior</span> <span class="price">${esc(kr(s.priceAdult))}</span>`:`<span class="price">Ungdom ${esc(kr(s.priceYouth))}</span> · <span class="price">Vuxen ${esc(kr(s.priceAdult))}</span>`;
 const INV="Betalning sker via faktura som skickas till den e-post du anger.";
 const mins=(a,b)=>{const f=x=>{const [h,m]=String(x||"0:0").split(":").map(Number);return h*60+m};return f(b)-f(a)};
 const okMail=m=>/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(String(m||"").trim());
 const validBirth=s=>{if(!/^(19|20)\d{6}$/.test(s))return false;const d=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8));return d.getMonth()===+s.slice(4,6)-1&&d<new Date()};
 const token=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,x=>"abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%56]).join("")};
-const S={slots:[],coach:"",hall:"",sort:"datum",loaded:false};
+const S={slots:[],coach:"",hall:"",cat:"",sort:"datum",loaded:false};
 $("#testTag").hidden=!PREFIX;
 const dlg=$("#dlg");const open=h=>{$("#dlgBody").innerHTML=h;if(!dlg.open)dlg.showModal()};
 dlg.addEventListener("click",e=>{if(e.target===dlg||e.target.closest("[data-close]"))dlg.close()});
@@ -116,31 +119,32 @@ const params=new URLSearchParams(location.search),bid=params.get("b");
 
 function visible(){const now=new Date();
   let l=S.slots.filter(s=>s.status==="open"&&new Date(s.date+"T"+s.start)>now);
-  if(S.coach)l=l.filter(s=>s.coach===S.coach);if(S.hall)l=l.filter(s=>s.hall===S.hall);
+  if(S.coach)l=l.filter(s=>s.coach===S.coach);if(S.cat)l=l.filter(s=>allowed(s).includes(S.cat));if(S.hall)l=l.filter(s=>s.hall===S.hall);
   const by={datum:(a,b)=>(a.date+a.start).localeCompare(b.date+b.start),pris:(a,b)=>((a.priceYouth||0)-(b.priceYouth||0))||by.datum(a,b),tranare:(a,b)=>(a.coachName||"").localeCompare(b.coachName||"","sv")||by.datum(a,b)};
   return l.sort(by[S.sort])}
 function coaches(){const now=new Date(),m={};S.slots.filter(s=>s.status==="open"&&new Date(s.date+"T"+s.start)>now).forEach(s=>{m[s.coach]=m[s.coach]||{id:s.coach,name:s.coachName,color:s.coachColor,n:0};m[s.coach].n++});return Object.values(m).sort((a,b)=>a.name.localeCompare(b.name,"sv"))}
 function slotRow(s){return `<article class="slot" style="--cc:${esc(s.coachColor||"#1747a6")}"><div class="t"><b>${esc(s.start)}</b><span>${mins(s.start,s.end)} min</span></div>
-  <div><div class="who"><i>${esc(initials(s.coachName))}</i>${esc(s.coachName)}</div><div class="meta">${S.sort!=="datum"?esc(longDay(s.date))+" · ":""}${esc(s.hall)} · <span class="price">Ungdom ${esc(kr(s.priceYouth))}</span> · <span class="price">Vuxen ${esc(kr(s.priceAdult))}</span></div>${s.note?`<div class="meta">${esc(s.note)}</div>`:""}</div>
+  <div><div class="who"><i>${esc(initials(s.coachName))}</i>${esc(s.coachName)}</div><div class="meta">${S.sort!=="datum"?esc(longDay(s.date))+" · ":""}${esc(s.hall)} · ${priceLine(s)}</div>${s.note?`<div class="meta">${esc(s.note)}</div>`:""}</div>
   <button class="btn" data-book="${esc(s.id)}">Boka</button></article>`}
 function render(){
   if(!S.loaded)return;const l=visible(),cs=coaches(),halls=[...new Set(S.slots.filter(s=>s.status==="open").map(s=>s.hall))].sort();
   let list="";
-  if(!l.length)list=`<div class="empty">${S.coach||S.hall?"Inga lediga tider med det urvalet.":"Just nu finns inga lediga tider. Titta in igen snart!"}</div>`;
+  if(!l.length)list=`<div class="empty">${S.coach||S.hall||S.cat?"Inga lediga tider med det urvalet.":"Just nu finns inga lediga tider. Titta in igen snart!"}</div>`;
   else if(S.sort==="datum"){const g={};l.forEach(s=>(g[s.date]=g[s.date]||[]).push(s));list=Object.entries(g).map(([d,x])=>`<h2 class="day">${esc(longDay(d))}</h2><div class="list">${x.map(slotRow).join("")}</div>`).join("")}
   else list=`<div class="list" style="margin-top:14px">${l.map(slotRow).join("")}</div>`;
   $("#main").innerHTML=`${cs.length?`<h2 style="font-size:24px;margin-bottom:10px">Våra tränare</h2><div class="coaches">${cs.map(c=>`<button type="button" class="cch ${S.coach===c.id?"on":""}" data-coach="${esc(c.id)}" aria-pressed="${S.coach===c.id}"><span class="av" style="--cc:${esc(c.color||"#1747a6")}">${esc(initials(c.name))}</span><b>${esc(c.name)}</b><span>${c.n} lediga</span></button>`).join("")}</div>`:""}
    <div class="filters"><label>Tränare<select id="fCoach"><option value="">Alla tränare</option>${cs.map(c=>`<option value="${esc(c.id)}" ${S.coach===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>
+   <label>Gäller<select id="fCat"><option value="">Alla</option><option value="youth" ${S.cat==="youth"?"selected":""}>Barn & Ungdom</option><option value="adult" ${S.cat==="adult"?"selected":""}>Vuxen/Senior</option></select></label>
    <label>Hall<select id="fHall"><option value="">Alla hallar</option>${halls.map(h=>`<option ${S.hall===h?"selected":""}>${esc(h)}</option>`).join("")}</select></label>
    <label>Sortera<select id="fSort"><option value="datum" ${S.sort==="datum"?"selected":""}>Datum</option><option value="pris" ${S.sort==="pris"?"selected":""}>Pris, lägst först</option><option value="tranare" ${S.sort==="tranare"?"selected":""}>Tränare A–Ö</option></select></label></div>
    <p class="count">${l.length} lediga tider</p>${list}`}
 const PRIV=`<details><summary>Så hanterar vi dina uppgifter</summary><p>Ängby SK sparar namn, födelsedatum, mail och telefon för att kunna hantera din bokning, skicka bekräftelse och påminnelse och kontakta dig om tiden ändras. Uppgifterna syns bara för klubbens tränare och tas bort när de inte längre behövs. Du kan när som helst be klubben ta bort dina uppgifter.</p></details>`;
 function bookDialog(id,err,vals={}){const s=S.slots.find(x=>x.id===id);if(!s)return;
-  open(`<h2>Boka tid</h2><div class="sum"><b>${esc(longDay(s.date))} kl ${esc(s.start)}–${esc(s.end)}</b><span>${esc(s.coachName)} · ${esc(s.hall)}</span><span>Barn & Ungdom (t.o.m. 20 år): <b>${esc(kr(s.priceYouth))}</b> · Vuxen/Senior: <b>${esc(kr(s.priceAdult))}</b></span><span class="meta">${INV}</span></div>
+  open(`<h2>Boka tid</h2><div class="sum"><b>${esc(longDay(s.date))} kl ${esc(s.start)}–${esc(s.end)}</b><span>${esc(s.coachName)} · ${esc(s.hall)}</span><span>${allowed(s).map(c=>`${CAT[c]}: <b>${esc(kr(priceFor(s,c)))}</b>`).join(" · ")}</span><span class="meta">${INV}</span></div>
    ${err?`<p class="err">${esc(err)}</p>`:""}
    <form id="bf"><label>För- och efternamn<input name="name" required autocomplete="name" maxlength="80" value="${esc(vals.name)}"></label>
    <label>Födelsedatum (ÅÅÅÅMMDD)<input name="birth" required inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="t.ex. 20120314" value="${esc(vals.birth)}"></label>
-   <fieldset class="cat"><legend>Bokningen gäller</legend>${["youth","adult"].map(c=>`<label class="catopt"><input type="radio" name="cat" value="${c}" required ${vals.cat===c?"checked":""}><span><b>${CAT[c]}</b><small>${esc(kr(priceFor(s,c)))}</small></span></label>`).join("")}</fieldset>
+   <fieldset class="cat ${allowed(s).length===1?"one":""}"><legend>${allowed(s).length===1?"Den här tiden är bara för":"Bokningen gäller"}</legend>${allowed(s).map(c=>`<label class="catopt"><input type="radio" name="cat" value="${c}" required ${vals.cat===c||allowed(s).length===1?"checked":""}><span><b>${CAT[c]}</b><small>${esc(kr(priceFor(s,c)))}</small></span></label>`).join("")}</fieldset>
    <label>Mail<input name="email" type="email" required autocomplete="email" maxlength="120" value="${esc(vals.email)}"></label>
    <label>Telefon<input name="phone" type="tel" required autocomplete="tel" maxlength="30" value="${esc(vals.phone)}"></label>
    <label class="chk"><input type="checkbox" name="ok" required ${vals.ok?"checked":""}><span>Jag godkänner att Ängby SK sparar mina uppgifter för bokningen.</span></label>${PRIV}
@@ -149,7 +153,9 @@ function bookDialog(id,err,vals={}){const s=S.slots.find(x=>x.id===id);if(!s)ret
   $("#bf").onsubmit=async e=>{e.preventDefault();const f=e.target,v={cat:(f.querySelector("[name=cat]:checked")||{}).value||"",name:f.name.value.trim(),birth:f.birth.value.trim(),email:f.email.value.trim().toLowerCase(),phone:f.phone.value.trim(),ok:f.ok.checked};
     if(v.name.length<2)return bookDialog(id,"Skriv ditt namn.",v);if(!validBirth(v.birth))return bookDialog(id,"Födelsedatum ska skrivas ÅÅÅÅMMDD, t.ex. 20120314.",v);
     if(!v.cat)return bookDialog(id,"Välj om bokningen gäller Barn & Ungdom eller Vuxen/Senior.",v);
-    if(v.cat==="youth"&&ageOn(v.birth,s.date)>20)return bookDialog(id,"Barn & Ungdom gäller till och med 20 år. Välj Vuxen/Senior.",v);
+    if(!allowed(s).includes(v.cat))return bookDialog(id,"Den här tiden går inte att boka i den kategorin.",v);
+    if(v.cat==="youth"&&ageOn(v.birth,s.date)>20)return bookDialog(id,allowed(s).length===1?"Den här tiden är bara för Barn & Ungdom (t.o.m. 20 år). Välj en annan tid.":"Barn & Ungdom gäller till och med 20 år. Välj Vuxen/Senior.",v);
+    if(v.cat==="adult"&&ageOn(v.birth,s.date)<=20&&allowed(s).length===1)return bookDialog(id,"Den här tiden är bara för Vuxen/Senior. Välj en tid för Barn & Ungdom.",v);
     if(!okMail(v.email))return bookDialog(id,"Kontrollera mailadressen.",v);if(v.phone.replace(/\D/g,"").length<6)return bookDialog(id,"Kontrollera telefonnumret.",v);
     const btn=f.querySelector(".btn:not(.ghost)");btn.disabled=true;btn.textContent="Bokar…";
     const bkId=token(),b=writeBatch(fs);
@@ -186,7 +192,7 @@ else{
   const t=setTimeout(()=>{if(!S.loaded)$("#main").innerHTML='<div class="empty">Det går inte att hämta tiderna just nu. Försök igen om en stund.</div>'},10000);
   onSnapshot(query(collection(fs,COL_SL),where("status","==","open")),snap=>{S.slots=snap.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;clearTimeout(t);
     const f=document.activeElement&&document.activeElement.id;render();if(f&&$("#"+f))$("#"+f).focus()},()=>{clearTimeout(t);$("#main").innerHTML='<div class="empty">Det går inte att hämta tiderna just nu.</div>'});
-  $("#main").addEventListener("change",e=>{const t=e.target;if(t.id==="fCoach")S.coach=t.value;if(t.id==="fHall")S.hall=t.value;if(t.id==="fSort")S.sort=t.value;render()});
+  $("#main").addEventListener("change",e=>{const t=e.target;if(t.id==="fCoach")S.coach=t.value;if(t.id==="fHall")S.hall=t.value;if(t.id==="fCat")S.cat=t.value;if(t.id==="fSort")S.sort=t.value;render()});
   $("#main").addEventListener("click",e=>{const b=e.target.closest("[data-book],[data-coach]");if(!b)return;if(b.dataset.book)bookDialog(b.dataset.book);else{S.coach=S.coach===b.dataset.coach?"":b.dataset.coach;render()}});
 }
 }

@@ -109,6 +109,7 @@ service cloud.firestore {
       return request.resource.data.status == 'open' && request.resource.data.bookingId == '' &&
         request.resource.data.startAt is timestamp &&
         request.resource.data.priceYouth is number && request.resource.data.priceAdult is number &&
+        request.resource.data.get('cats', 'both') in ['both', 'youth', 'adult'] &&
         canManageSlot(request.resource.data.coach);
     }
     function slotUpdateOk(bkCol, slotId) {
@@ -154,6 +155,7 @@ service cloud.firestore {
         request.resource.data.phone is string && request.resource.data.phone.size() >= 6 && request.resource.data.phone.size() <= 30 &&
         getAfter(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.status == 'booked' &&
         getAfter(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.bookingId == bookingId &&
+        get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.get('cats', 'both') in ['both', request.resource.data.category] &&
         ((request.resource.data.category == 'youth' && get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.priceYouth == request.resource.data.price) ||
          (request.resource.data.category == 'adult' && get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.priceAdult == request.resource.data.price)) &&
         get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.coach == request.resource.data.coach &&

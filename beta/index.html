@@ -209,6 +209,7 @@ dialog::backdrop{background:rgba(8,16,32,.55)}
 .bkwho{margin-top:8px;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5}.bkwho a{color:var(--blue2)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:6px}.scard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.scard h3{font-size:19px;margin-bottom:10px}
 .sbar{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr) 30px;gap:8px;align-items:center;font-size:14px;margin:5px 0}.sbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sbar i{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.sbar u{display:block;height:100%;background:var(--blue2);border-radius:6px}.sbar b{text-align:right}
+#bkF label[hidden]{display:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:-6px 0 14px}
 .legend span{display:inline-flex;gap:5px;align-items:center}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile{grid-template-columns:1fr}.pcard{position:static}}
@@ -671,7 +672,8 @@ const COL_SL=BKP+"bslots",COL_BK=BKP+"bookings";
 const PUBLIC_URL=new URL("boka.html",location.href).href;
 const kr=n=>(+n||0).toLocaleString("sv-SE")+" kr";
 const CAT={youth:"Barn & Ungdom",adult:"Vuxen/Senior"};
-const slotPrices=sl=>sl.priceYouth!=null?`Ungdom ${kr(sl.priceYouth)} · Vuxen ${kr(sl.priceAdult)}`:kr(sl.price);
+const slotCats=sl=>sl.cats||"both";
+const slotPrices=sl=>{const c=slotCats(sl);if(sl.priceYouth==null)return kr(sl.price);return c==="youth"?`Endast Barn & Ungdom · ${kr(sl.priceYouth)}`:c==="adult"?`Endast Vuxen/Senior · ${kr(sl.priceAdult)}`:`Ungdom ${kr(sl.priceYouth)} · Vuxen ${kr(sl.priceAdult)}`};
 const bkStatusTxt={booked:"Bokad",cancelled_customer:"Avbokad av kund",cancelled_coach:"Avbokad av tränare"};
 const slotStart=sl=>new Date(sl.date+"T"+(sl.start||"00:00"));
 function bookingOf(sl){return sl.bookingId?S.bookings.find(b=>b.id===sl.bookingId):null}
@@ -733,8 +735,9 @@ function bkForm(){
    <label>Första starttid<input type="time" name="start" required value="16:00"></label>
    <label>Längd per tid (min)<input type="number" name="len" min="15" max="240" step="5" value="60"></label>
    <label>Antal tider i rad<input type="number" name="count" min="1" max="12" value="1"></label>
-   <label>Pris Barn & Ungdom (t.o.m. 20 år)<input type="number" name="py" min="0" step="1" inputmode="numeric" required value="${esc(S.lastPy??251)}"></label>
-   <label>Pris Vuxen/Senior<input type="number" name="pa" min="0" step="1" inputmode="numeric" required value="${esc(S.lastPa??301)}"></label>
+   <label class="w">Öppen för<select name="cats" id="bkCats"><option value="both" ${(S.lastCats||"both")==="both"?"selected":""}>Båda kategorierna</option><option value="youth" ${S.lastCats==="youth"?"selected":""}>Endast Barn & Ungdom (t.o.m. 20 år)</option><option value="adult" ${S.lastCats==="adult"?"selected":""}>Endast Vuxen/Senior</option></select></label>
+   <label id="pyL">Pris Barn & Ungdom (t.o.m. 20 år)<input type="number" name="py" min="0" step="1" inputmode="numeric" required value="${esc(S.lastPy??251)}"></label>
+   <label id="paL">Pris Vuxen/Senior<input type="number" name="pa" min="0" step="1" inputmode="numeric" required value="${esc(S.lastPa??301)}"></label>
    <label class="w">Upprepa varje vecka i<select name="weeks">${[1,2,3,4,6,8,10,12].map(n=>`<option value="${n}">${n===1?"bara den här veckan":n+" veckor"}</option>`).join("")}</select></label>
    <label class="w">Info till kunden (valfritt)<input name="note" placeholder="t.ex. Ta med eget racket"></label>
    <p class="note w" style="margin:0" id="bkPrev"></p>
@@ -743,10 +746,12 @@ function bkForm(){
   const plan=()=>{const fd=new FormData(f),out=[];const [h,m]=String(fd.get("start")||"16:00").split(":").map(Number),len=+fd.get("len")||60,n=+fd.get("count")||1,wk=+fd.get("weeks")||1;
     for(let w=0;w<wk;w++){const d=addDays(String(fd.get("date")),7*w);for(let i=0;i<n;i++){const st=h*60+m+i*len,en=st+len,t=x=>String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0");out.push({date:d,start:t(st),end:t(en)})}}return out};
   const prev=()=>{const p=plan();$("#bkPrev").textContent=`${p.length} tider: ${p.slice(0,3).map(x=>fmtDay(x.date)+" "+x.start).join(", ")}${p.length>3?" …":""}`};
+  const catSync=()=>{const c=f.cats.value;$("#pyL").hidden=c==="adult";$("#paL").hidden=c==="youth";f.py.required=c!=="adult";f.pa.required=c!=="youth"};
+  f.cats.addEventListener("change",catSync);catSync();
   f.addEventListener("input",prev);prev();
   f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),coach=isAdmin()?String(fd.get("coach")):myId(),c=coachById(coach);if(!c)return toast("Välj vem du är först");
-    const base={hall:String(fd.get("hall")).trim(),priceYouth:Math.max(0,Math.round(+fd.get("py")||0)),priceAdult:Math.max(0,Math.round(+fd.get("pa")||0)),coach,coachName:c.name,coachColor:c.color||"#1747a6",note:String(fd.get("note")||"").trim(),status:"open",bookingId:"",createdBy:S.myEmail||"",created:new Date().toISOString()};
-    S.lastHall=base.hall;S.lastPy=base.priceYouth;S.lastPa=base.priceAdult;const p=plan();
+    const base={hall:String(fd.get("hall")).trim(),cats:String(fd.get("cats")||"both"),priceYouth:Math.max(0,Math.round(+fd.get("py")||0)),priceAdult:Math.max(0,Math.round(+fd.get("pa")||0)),coach,coachName:c.name,coachColor:c.color||"#1747a6",note:String(fd.get("note")||"").trim(),status:"open",bookingId:"",createdBy:S.myEmail||"",created:new Date().toISOString()};
+    S.lastHall=base.hall;S.lastPy=base.priceYouth;S.lastPa=base.priceAdult;S.lastCats=base.cats;const p=plan();
     const ok=await w(async()=>{for(let i=0;i<p.length;i+=400){const b=writeBatch(fs);p.slice(i,i+400).forEach(x=>b.set(doc(collection(fs,COL_SL)),{...base,...x,startAt:Timestamp.fromDate(new Date(x.date+"T"+x.start))}));await b.commit()}},p.length+" tider utlagda");
     if(ok)dlg.close()}}
 function bkCoachCancel(slotId){const sl=S.bslots.find(x=>x.id===slotId),b=sl&&bookingOf(sl);if(!sl)return;
@@ -767,7 +772,7 @@ async function bkExcel(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sorted.filter(b=>b.status==="booked").map(row),{header:HEAD}),"Bokade");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sorted.filter(b=>b.status!=="booked").map(row),{header:HEAD}),"Avbokade");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sorted.map(row),{header:HEAD}),"Alla bokningar");
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.bslots.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(s=>({"Datum":s.date,"Start":s.start,"Slut":s.end,"Hall":s.hall,"Tränare":(coachById(s.coach)||{}).name||s.coachName||"","Pris ungdom (kr)":s.priceYouth??s.price??"","Pris vuxen (kr)":s.priceAdult??s.price??"","Status":{open:"Ledig",booked:"Bokad",cancelled:"Inställd"}[s.status]||s.status}))),"Utlagda tider");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.bslots.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(s=>({"Datum":s.date,"Start":s.start,"Slut":s.end,"Hall":s.hall,"Tränare":(coachById(s.coach)||{}).name||s.coachName||"","Öppen för":{both:"Båda",youth:"Barn & Ungdom",adult:"Vuxen/Senior"}[slotCats(s)],"Pris ungdom (kr)":slotCats(s)==="adult"?"":(s.priceYouth??s.price??""),"Pris vuxen (kr)":slotCats(s)==="youth"?"":(s.priceAdult??s.price??""),"Status":{open:"Ledig",booked:"Bokad",cancelled:"Inställd"}[s.status]||s.status}))),"Utlagda tider");
   wb.SheetNames.forEach(n=>{const ws=wb.Sheets[n];ws["!cols"]=[12,7,7,18,16,14,9,18,10,7,22,12,26,14,16,16,30].map(w=>({wch:w}))});
   XLSX.writeFile(wb,`bokningar-${BKP?"test-":""}${today}.xlsx`)}
 async function bkAction(d,b){
