@@ -1,0 +1,21 @@
+name: Bokningsmail
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # var 10:e minut (GitHub kan ibland vara några minuter sen)
+  workflow_dispatch: {}       # gör att du kan köra den manuellt under Actions
+concurrency: bokning-mail
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-save firebase-admin@12 nodemailer@6
+      - run: node scripts/bokning-mail.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          BOOK_PREFIXES: "test_"     # lägg till ",": "test_," när bokningen går live
