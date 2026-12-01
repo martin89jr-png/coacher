@@ -38,7 +38,9 @@ async function send(to, subject, title, lines, button) {
   try { await mail.sendMail({ from: FROM, to, subject, text, html: html(title, lines, button) }); console.log("Skickat:", subject, "→", to); return true; }
   catch (e) { console.error("Kunde inte skicka till", to, "-", e.message); return false; }
 }
-const detail = b => `<b>${esc(when(b))}</b><br>Tränare: ${esc(b.coachName)}<br>Hall: ${esc(b.hall)}<br>Pris: ${esc(kr(b.price))}`;
+const CAT = { youth: "Barn & Ungdom (t.o.m. 20 år)", adult: "Vuxen/Senior" };
+const detail = b => `<b>${esc(when(b))}</b><br>Tränare: ${esc(b.coachName)}<br>Hall: ${esc(b.hall)}<br>${esc(CAT[b.category] || "Pris")}: ${esc(kr(b.price))}`;
+const INV = "Betalning sker via faktura som skickas till den här e-postadressen.";
 
 let sent = 0;
 for (const P of PREFIXES) {
@@ -53,8 +55,8 @@ for (const P of PREFIXES) {
   // 1) Bekräftelser
   for (const d of (await col.where("confirmSent", "==", false).get()).docs) {
     const b = d.data(); if (b.status !== "booked") { await d.ref.update({ confirmSent: true }); continue; }
-    await send(b.email, `${tag}Bokningsbekräftelse: ${when(b)}`, "Din tid är bokad", [`Hej ${esc(b.name.split(" ")[0])}!`, "Tack för din bokning av individuell träning.", detail(b), "Du får en påminnelse två timmar innan. Behöver du avboka gör du det via knappen nedan."], ["Visa eller avboka bokningen", link(d.id)]);
-    if (coachMail[b.coach]) await send(coachMail[b.coach], `${tag}Ny bokning: ${when(b)}`, "Ny bokning", [`${esc(b.name)} har bokat en tid hos dig.`, detail(b), `Mail: ${esc(b.email)}<br>Telefon: ${esc(b.phone)}`]);
+    await send(b.email, `${tag}Bokningsbekräftelse: ${when(b)}`, "Din tid är bokad", [`Hej ${esc(b.name.split(" ")[0])}!`, "Tack för din bokning av individuell träning.", detail(b), INV, "Du får en påminnelse två timmar innan. Behöver du avboka gör du det via knappen nedan."], ["Visa eller avboka bokningen", link(d.id)]);
+    if (coachMail[b.coach]) await send(coachMail[b.coach], `${tag}Ny bokning: ${when(b)}`, "Ny bokning", [`${esc(b.name)} har bokat en tid hos dig.`, detail(b), `Mail: ${esc(b.email)}<br>Telefon: ${esc(b.phone)}<br>Födelsedatum: ${esc(b.birth)}`, "Kom ihåg att faktura ska skickas till kundens e-post."]);
     await d.ref.update({ confirmSent: true }); sent++;
   }
   // 2) Påminnelser 2 timmar innan

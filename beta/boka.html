@@ -27,7 +27,7 @@ h1,h2,h3{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;margin:0;lin
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ball);outline-offset:2px}
 header{background:var(--blue);color:#fff;position:relative;overflow:hidden;padding:28px max(5vw,16px) 30px}
-header::before{content:"";position:absolute;left:0;right:0;top:62%;height:2px;background:rgba(255,255,255,.18)}
+header::before{content:"";position:absolute;left:0;right:0;bottom:12px;height:2px;background:rgba(255,255,255,.18)}
 header::after{content:"";position:absolute;right:max(5vw,16px);top:24px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd2ad,var(--ball) 55%,#c4520a);box-shadow:0 8px 18px rgba(0,0,0,.35)}
 .club{font-weight:600;opacity:.85;font-size:15px;position:relative}
 header h1{font-size:clamp(32px,6vw,52px);position:relative;padding-right:70px;margin-top:4px}
@@ -63,6 +63,9 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;color:var(--blue
 .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .err{background:color-mix(in srgb,var(--bad) 12%,transparent);color:light-dark(#a51d4f,#ff9cbf);border-radius:10px;padding:10px 12px;margin:0}
 .ok{width:56px;height:56px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:700}
+fieldset.cat{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}fieldset.cat legend{font-size:14px;font-weight:600;padding:0 0 4px}
+.catopt{display:flex!important;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.catopt:has(input:checked){border-color:var(--blue2);box-shadow:inset 0 0 0 2px var(--blue2)}.catopt input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--blue2)}.catopt span{display:grid;line-height:1.25}.catopt small{color:var(--mute);font-size:14px}
+@media(max-width:420px){fieldset.cat{grid-template-columns:1fr}}
 .copyl{display:flex;gap:6px}.copyl input{font-size:14px}
 .status{display:inline-block;font-weight:700;font-size:13px;padding:2px 10px;border-radius:6px;background:color-mix(in srgb,var(--sc) 15%,transparent);color:var(--sc)}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 16px 30px}
@@ -74,7 +77,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 16px 30px
 <header>
   <div class="club">Ängby SK Bordtennis<span class="test" id="testTag" hidden>TESTVERSION</span></div>
   <h1>Boka individuell träning</h1>
-  <p>Välj en ledig tid hos någon av våra tränare. Du får en bekräftelse på mail och en påminnelse två timmar innan.</p>
+  <p>Välj en ledig tid hos någon av våra tränare. Barn & Ungdom (t.o.m. 20 år) och Vuxen/Senior har olika pris. Du får en bekräftelse på mail, en påminnelse två timmar innan och en faktura till din e-post.</p>
 </header>
 <main id="main"><div class="empty">Laddar lediga tider…</div></main>
 <footer>Frågor om bokningen? Kontakta din tränare eller klubben. · Ängby SK Bordtennis</footer>
@@ -95,6 +98,10 @@ const longDay=s=>{const d=pd(s);const t=DAYS[d.getDay()];return t[0].toUpperCase
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const initials=n=>String(n||"?").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
 const kr=n=>(+n||0).toLocaleString("sv-SE")+" kr";
+const CAT={youth:"Barn & Ungdom (t.o.m. 20 år)",adult:"Vuxen/Senior"};
+const ageOn=(birth,date)=>{const b=new Date(+birth.slice(0,4),+birth.slice(4,6)-1,+birth.slice(6,8)),d=pd(date);let a=d.getFullYear()-b.getFullYear();if(d<new Date(d.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
+const priceFor=(s,c)=>c==="adult"?s.priceAdult:s.priceYouth;
+const INV="Betalning sker via faktura som skickas till den e-post du anger.";
 const mins=(a,b)=>{const f=x=>{const [h,m]=String(x||"0:0").split(":").map(Number);return h*60+m};return f(b)-f(a)};
 const okMail=m=>/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(String(m||"").trim());
 const validBirth=s=>{if(!/^(19|20)\d{6}$/.test(s))return false;const d=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8));return d.getMonth()===+s.slice(4,6)-1&&d<new Date()};
@@ -110,11 +117,11 @@ const params=new URLSearchParams(location.search),bid=params.get("b");
 function visible(){const now=new Date();
   let l=S.slots.filter(s=>s.status==="open"&&new Date(s.date+"T"+s.start)>now);
   if(S.coach)l=l.filter(s=>s.coach===S.coach);if(S.hall)l=l.filter(s=>s.hall===S.hall);
-  const by={datum:(a,b)=>(a.date+a.start).localeCompare(b.date+b.start),pris:(a,b)=>(a.price-b.price)||by.datum(a,b),tranare:(a,b)=>(a.coachName||"").localeCompare(b.coachName||"","sv")||by.datum(a,b)};
+  const by={datum:(a,b)=>(a.date+a.start).localeCompare(b.date+b.start),pris:(a,b)=>((a.priceYouth||0)-(b.priceYouth||0))||by.datum(a,b),tranare:(a,b)=>(a.coachName||"").localeCompare(b.coachName||"","sv")||by.datum(a,b)};
   return l.sort(by[S.sort])}
 function coaches(){const now=new Date(),m={};S.slots.filter(s=>s.status==="open"&&new Date(s.date+"T"+s.start)>now).forEach(s=>{m[s.coach]=m[s.coach]||{id:s.coach,name:s.coachName,color:s.coachColor,n:0};m[s.coach].n++});return Object.values(m).sort((a,b)=>a.name.localeCompare(b.name,"sv"))}
 function slotRow(s){return `<article class="slot" style="--cc:${esc(s.coachColor||"#1747a6")}"><div class="t"><b>${esc(s.start)}</b><span>${mins(s.start,s.end)} min</span></div>
-  <div><div class="who"><i>${esc(initials(s.coachName))}</i>${esc(s.coachName)}</div><div class="meta">${S.sort!=="datum"?esc(longDay(s.date))+" · ":""}${esc(s.hall)} · <span class="price">${esc(kr(s.price))}</span></div>${s.note?`<div class="meta">${esc(s.note)}</div>`:""}</div>
+  <div><div class="who"><i>${esc(initials(s.coachName))}</i>${esc(s.coachName)}</div><div class="meta">${S.sort!=="datum"?esc(longDay(s.date))+" · ":""}${esc(s.hall)} · <span class="price">Ungdom ${esc(kr(s.priceYouth))}</span> · <span class="price">Vuxen ${esc(kr(s.priceAdult))}</span></div>${s.note?`<div class="meta">${esc(s.note)}</div>`:""}</div>
   <button class="btn" data-book="${esc(s.id)}">Boka</button></article>`}
 function render(){
   if(!S.loaded)return;const l=visible(),cs=coaches(),halls=[...new Set(S.slots.filter(s=>s.status==="open").map(s=>s.hall))].sort();
@@ -129,28 +136,32 @@ function render(){
    <p class="count">${l.length} lediga tider</p>${list}`}
 const PRIV=`<details><summary>Så hanterar vi dina uppgifter</summary><p>Ängby SK sparar namn, födelsedatum, mail och telefon för att kunna hantera din bokning, skicka bekräftelse och påminnelse och kontakta dig om tiden ändras. Uppgifterna syns bara för klubbens tränare och tas bort när de inte längre behövs. Du kan när som helst be klubben ta bort dina uppgifter.</p></details>`;
 function bookDialog(id,err,vals={}){const s=S.slots.find(x=>x.id===id);if(!s)return;
-  open(`<h2>Boka tid</h2><div class="sum"><b>${esc(longDay(s.date))} kl ${esc(s.start)}–${esc(s.end)}</b><span>${esc(s.coachName)} · ${esc(s.hall)}</span><span>Pris: <b>${esc(kr(s.price))}</b> (betalas enligt tränarens instruktioner)</span></div>
+  open(`<h2>Boka tid</h2><div class="sum"><b>${esc(longDay(s.date))} kl ${esc(s.start)}–${esc(s.end)}</b><span>${esc(s.coachName)} · ${esc(s.hall)}</span><span>Barn & Ungdom (t.o.m. 20 år): <b>${esc(kr(s.priceYouth))}</b> · Vuxen/Senior: <b>${esc(kr(s.priceAdult))}</b></span><span class="meta">${INV}</span></div>
    ${err?`<p class="err">${esc(err)}</p>`:""}
    <form id="bf"><label>För- och efternamn<input name="name" required autocomplete="name" maxlength="80" value="${esc(vals.name)}"></label>
    <label>Födelsedatum (ÅÅÅÅMMDD)<input name="birth" required inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="t.ex. 20120314" value="${esc(vals.birth)}"></label>
+   <fieldset class="cat"><legend>Bokningen gäller</legend>${["youth","adult"].map(c=>`<label class="catopt"><input type="radio" name="cat" value="${c}" required ${vals.cat===c?"checked":""}><span><b>${CAT[c]}</b><small>${esc(kr(priceFor(s,c)))}</small></span></label>`).join("")}</fieldset>
    <label>Mail<input name="email" type="email" required autocomplete="email" maxlength="120" value="${esc(vals.email)}"></label>
    <label>Telefon<input name="phone" type="tel" required autocomplete="tel" maxlength="30" value="${esc(vals.phone)}"></label>
    <label class="chk"><input type="checkbox" name="ok" required ${vals.ok?"checked":""}><span>Jag godkänner att Ängby SK sparar mina uppgifter för bokningen.</span></label>${PRIV}
    <div class="row"><button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Bekräfta bokning</button></div></form>`);
-  $("#bf").onsubmit=async e=>{e.preventDefault();const f=e.target,v={name:f.name.value.trim(),birth:f.birth.value.trim(),email:f.email.value.trim().toLowerCase(),phone:f.phone.value.trim(),ok:f.ok.checked};
+  $("#bf").birth.addEventListener("input",ev=>{const v=ev.target.value.trim();if(validBirth(v)){const c=ageOn(v,s.date)<=20?"youth":"adult";const r=$(`#bf [name=cat][value=${c}]`);if(r)r.checked=true}});
+  $("#bf").onsubmit=async e=>{e.preventDefault();const f=e.target,v={cat:(f.querySelector("[name=cat]:checked")||{}).value||"",name:f.name.value.trim(),birth:f.birth.value.trim(),email:f.email.value.trim().toLowerCase(),phone:f.phone.value.trim(),ok:f.ok.checked};
     if(v.name.length<2)return bookDialog(id,"Skriv ditt namn.",v);if(!validBirth(v.birth))return bookDialog(id,"Födelsedatum ska skrivas ÅÅÅÅMMDD, t.ex. 20120314.",v);
+    if(!v.cat)return bookDialog(id,"Välj om bokningen gäller Barn & Ungdom eller Vuxen/Senior.",v);
+    if(v.cat==="youth"&&ageOn(v.birth,s.date)>20)return bookDialog(id,"Barn & Ungdom gäller till och med 20 år. Välj Vuxen/Senior.",v);
     if(!okMail(v.email))return bookDialog(id,"Kontrollera mailadressen.",v);if(v.phone.replace(/\D/g,"").length<6)return bookDialog(id,"Kontrollera telefonnumret.",v);
     const btn=f.querySelector(".btn:not(.ghost)");btn.disabled=true;btn.textContent="Bokar…";
     const bkId=token(),b=writeBatch(fs);
-    b.set(doc(fs,COL_BK,bkId),{slot:s.id,slotDate:s.date,start:s.start,end:s.end,hall:s.hall,price:s.price,coach:s.coach,coachName:s.coachName,startAt:s.startAt,
-      name:v.name,birth:v.birth,email:v.email,phone:v.phone,consent:true,status:"booked",paid:false,created:new Date().toISOString(),
+    b.set(doc(fs,COL_BK,bkId),{slot:s.id,slotDate:s.date,start:s.start,end:s.end,hall:s.hall,category:v.cat,price:priceFor(s,v.cat),coach:s.coach,coachName:s.coachName,startAt:s.startAt,
+      name:v.name,birth:v.birth,email:v.email,phone:v.phone,consent:true,status:"booked",paid:false,invoiced:false,created:new Date().toISOString(),
       confirmSent:false,reminderSent:false,cancelSent:false,cancelReason:"",cancelledAt:""});
     b.update(doc(fs,COL_SL,s.id),{status:"booked",bookingId:bkId});
     try{await b.commit();done(s,bkId,v)}catch(err){bookDialog(id,"Tiden hann tyvärr bli bokad av någon annan, eller så gick något fel. Välj en annan tid eller försök igen.",v)}}}
 function cancelUrl(id){return location.origin+location.pathname+"?b="+id}
 function done(s,id,v){
   open(`<div class="ok">✓</div><h2>Tack ${esc(v.name.split(" ")[0])}, du är bokad!</h2>
-   <div class="sum"><b>${esc(longDay(s.date))} kl ${esc(s.start)}–${esc(s.end)}</b><span>${esc(s.coachName)} · ${esc(s.hall)}</span><span>Pris: ${esc(kr(s.price))}</span></div>
+   <div class="sum"><b>${esc(longDay(s.date))} kl ${esc(s.start)}–${esc(s.end)}</b><span>${esc(s.coachName)} · ${esc(s.hall)}</span><span>${esc(CAT[v.cat])}: ${esc(kr(priceFor(s,v.cat)))}</span><span class="meta">${INV}</span></div>
    <p style="margin:0">En bekräftelse skickas till <b>${esc(v.email)}</b> inom ungefär 10 minuter, och en påminnelse kommer två timmar innan.</p>
    <p style="margin:0" class="meta">Behöver du avboka? Använd länken i mailet, eller spara den här:</p>
    <div class="copyl"><input readonly value="${esc(cancelUrl(id))}" aria-label="Länk för avbokning"><button type="button" class="btn ghost" id="cp">Kopiera</button></div>
@@ -162,7 +173,7 @@ async function showBooking(id){
   const b=snap.data(),start=new Date(b.slotDate+"T"+b.start),can=b.status==="booked"&&start>new Date();
   const st={booked:["Bokad","var(--ok)"],cancelled_customer:["Avbokad av dig","var(--mute)"],cancelled_coach:["Inställd av tränaren","var(--bad)"]}[b.status]||[b.status,"var(--mute)"];
   $("#main").innerHTML=`<div style="max-width:560px;margin:0 auto;display:grid;gap:14px"><h2 style="font-size:32px">Din bokning</h2>
-   <div class="sum"><span class="status" style="--sc:${st[1]}">${esc(st[0])}</span><b>${esc(longDay(b.slotDate))} kl ${esc(b.start)}–${esc(b.end)}</b><span>${esc(b.coachName)} · ${esc(b.hall)}</span><span>Pris: ${esc(kr(b.price))}</span><span>Bokad av ${esc(b.name)}</span></div>
+   <div class="sum"><span class="status" style="--sc:${st[1]}">${esc(st[0])}</span><b>${esc(longDay(b.slotDate))} kl ${esc(b.start)}–${esc(b.end)}</b><span>${esc(b.coachName)} · ${esc(b.hall)}</span><span>${esc(CAT[b.category]||"")}: ${esc(kr(b.price))} (faktura till ${esc(b.email)})</span><span>Bokad av ${esc(b.name)}</span></div>
    ${b.cancelReason&&b.status!=="booked"?`<p style="margin:0"><b>Anledning:</b> ${esc(b.cancelReason)}</p>`:""}
    ${can?`<form id="cf"><label>Varför avbokar du?<textarea name="r" rows="3" required minlength="3" maxlength="500" placeholder="t.ex. Sjuk, krockar med skolan …"></textarea></label><div class="row"><a class="btn ghost" style="text-decoration:none" href="${esc(location.pathname)}">Behåll tiden</a><button class="btn red">Avboka tiden</button></div></form>`:b.status==="booked"?`<p class="meta">Tiden har redan varit.</p>`:""}
    <a href="${esc(location.pathname)}" style="color:var(--blue2);font-weight:600">Se alla lediga tider →</a></div>`;

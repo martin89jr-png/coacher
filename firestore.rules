@@ -107,7 +107,8 @@ service cloud.firestore {
     // Bokningsbara tider (inga personuppgifter): alla får läsa, även utan inloggning.
     function slotCreateOk() {
       return request.resource.data.status == 'open' && request.resource.data.bookingId == '' &&
-        request.resource.data.startAt is timestamp && request.resource.data.price is number &&
+        request.resource.data.startAt is timestamp &&
+        request.resource.data.priceYouth is number && request.resource.data.priceAdult is number &&
         canManageSlot(request.resource.data.coach);
     }
     function slotUpdateOk(bkCol, slotId) {
@@ -142,10 +143,10 @@ service cloud.firestore {
     // inloggade tränare kan lista alla.
     function bookingCreateOk(slCol, bookingId) {
       return bookingId.size() >= 18 &&
-        request.resource.data.keys().hasOnly(['slot', 'slotDate', 'start', 'end', 'hall', 'price', 'coach', 'coachName', 'startAt',
-          'name', 'birth', 'email', 'phone', 'consent', 'status', 'paid', 'created',
+        request.resource.data.keys().hasOnly(['slot', 'slotDate', 'start', 'end', 'hall', 'category', 'price', 'coach', 'coachName', 'startAt',
+          'name', 'birth', 'email', 'phone', 'consent', 'status', 'paid', 'invoiced', 'created',
           'confirmSent', 'reminderSent', 'cancelSent', 'cancelReason', 'cancelledAt']) &&
-        request.resource.data.status == 'booked' && request.resource.data.paid == false && request.resource.data.consent == true &&
+        request.resource.data.status == 'booked' && request.resource.data.paid == false && request.resource.data.invoiced == false && request.resource.data.consent == true &&
         request.resource.data.confirmSent == false && request.resource.data.reminderSent == false && request.resource.data.cancelSent == false &&
         request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80 &&
         request.resource.data.birth is string && request.resource.data.birth.matches('(19|20)[0-9]{6}') &&
@@ -153,7 +154,8 @@ service cloud.firestore {
         request.resource.data.phone is string && request.resource.data.phone.size() >= 6 && request.resource.data.phone.size() <= 30 &&
         getAfter(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.status == 'booked' &&
         getAfter(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.bookingId == bookingId &&
-        get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.price == request.resource.data.price &&
+        ((request.resource.data.category == 'youth' && get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.priceYouth == request.resource.data.price) ||
+         (request.resource.data.category == 'adult' && get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.priceAdult == request.resource.data.price)) &&
         get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.coach == request.resource.data.coach &&
         get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.date == request.resource.data.slotDate &&
         get(/databases/$(database)/documents/$(slCol)/$(request.resource.data.slot)).data.start == request.resource.data.start;
@@ -168,7 +170,7 @@ service cloud.firestore {
           request.resource.data.cancelReason.size() >= 3 && request.resource.data.cancelReason.size() <= 500) ||
         // tränaren/admin avbokar eller markerar betald
         (canManageSlot(resource.data.coach) &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt', 'cancelledBy', 'paid']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt', 'cancelledBy', 'paid', 'invoiced']) &&
           request.resource.data.status in ['booked', 'cancelled_coach']);
     }
 
