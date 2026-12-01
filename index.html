@@ -848,13 +848,13 @@ function coachForm(c={}){
 }
 function compDetail(id){
   const c=S.comps.find(x=>x.id===id);if(!c)return;
-  const draw=()=>{const url=safeUrl(c.signupUrl);$("#dlgBody").innerHTML=`<div style="--tc:${tc(c.type)}"><span class="tag">${esc(c.type)}</span></div><h2>${esc(c.name)}</h2>
+  const draw=()=>{const url=safeUrl(c.signupUrl);$("#dlgBody").innerHTML=`<div class="row" style="--tc:${tc(c.type)};justify-content:space-between;align-items:center"><span class="tag">${esc(c.type)}</span><button class="btn small ghost" id="editTop">✎ Redigera${isAdmin()?" / ta bort":""}</button></div><h2>${esc(c.name)}</h2>
    <div class="meta" style="margin-top:-6px"><span>${esc(range(c))}</span>${c.place?`<span>${esc(c.place)}</span>`:""}${c.org?`<span>${esc(c.org)}</span>`:""}</div>${c.note?`<p class="note" style="margin:0">${esc(c.note)}</p>`:""}
    ${answerSummary(answersFor(id))}${mailBlock(assignFor(id).map(a=>coachById(a.coach)),c.name,"Maila coacherna på tävlingen")}${remindRow(answersFor(id),"Svara: kan du jobba på "+c.name+" ("+range(c)+")?","Hej!\n\nKan du jobba som coach på "+c.name+" ("+range(c)+(c.place?", "+c.place:"")+")? Svara Åker, Kanske eller Kan inte i coachappen under Tävlingar.\n")}<h3 style="font-size:20px">Vem jobbar?</h3>${isAdmin()?"":`<p class="note" style="margin:-8px 0 0">Du kan ändra din egen rad. Tryck på ditt val igen för att ändra till "ej svar".</p>`}<div class="assign">${S.coaches.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv")).map(co=>{const a=S.assign.find(x=>x.comp===id&&x.coach===co.id),s=a?a.status:"";
     return `<div class="arow ${co.id===(S.meCoach&&S.meCoach.id)?"mine-row":""}"><span class="tok" style="--cc:${esc(co.color)};background:transparent"><i>${esc(initials(co.name))}</i>${esc(co.name)}</span><span class="seg">${["ja","kanske","nej"].map(v=>`<button data-s="${v}" data-co="${esc(co.id)}" class="${s===v?"on":""}" ${isAdmin()||(S.meCoach&&S.meCoach.id===co.id)?"":"disabled"}>${v==="ja"?"Åker":v==="kanske"?"Kanske":"Kan inte"}</button>`).join("")}</span>${s?"":`<span class="nosvar">Ej svar</span>`}</div>`}).join("")||'<p class="note">Lägg till coacher under fliken Coacher.</p>'}</div>
    <div class="row"><button class="btn ghost" id="editC" style="margin-right:auto">Redigera tävling</button>${url?`<a class="btn ghost" style="text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Anmälda ↗</a>`:""}<button class="btn" data-close>Klar</button></div>`;
    $("#dlgBody").querySelectorAll("[data-co]").forEach(b=>b.onclick=async()=>{const nx=b.classList.contains("on")?"":b.dataset.s;await setAssign(id,b.dataset.co,nx);if(!nx)toast("Ändrat till: ej svar");draw()});
-   $("#editC").onclick=()=>compForm(c)};
+   $("#editC").onclick=$("#editTop").onclick=()=>compForm(c)};
   open("");draw();
 }
 function anmDialog(id){
