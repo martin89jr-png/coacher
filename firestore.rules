@@ -201,6 +201,21 @@ service cloud.firestore {
         request.resource.data.email == myEmail();
     }
 
+    // Bifogade dokument på läger (filen delas upp i delar i docparts).
+    match /docs/{docId} {
+      allow read: if isAllowed();
+      allow create: if isAllowed() && request.resource.data.by == request.auth.uid &&
+        request.resource.data.size is int && request.resource.data.size <= 5242880 &&
+        request.resource.data.parts is int && request.resource.data.parts <= 10;
+      allow delete: if isAllowed() && (isAdmin() || resource.data.by == request.auth.uid);
+    }
+    match /docparts/{partId} {
+      allow read: if isAllowed();
+      allow create: if isAllowed() && request.resource.data.by == request.auth.uid &&
+        request.resource.data.data is string && request.resource.data.data.size() <= 900000;
+      allow delete: if isAllowed() && (isAdmin() || resource.data.by == request.auth.uid);
+    }
+
     // Vem som jobbar var: varje coach ändrar bara sina egna rader, admin ändrar alla.
     // Vill ni att alla coacher ska kunna ändra alla rader: byt de två raderna nedan mot
     //   allow create, update, delete: if isAllowed();
