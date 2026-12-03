@@ -261,7 +261,7 @@ const TYPES={"Mästerskap":"#d6336c","Sweden Tour Pro":"#0b8a9e","Sweden Tour St
 const COLORS=["#1747a6","#e8590c","#2f9e44","#c2255c","#7048e8","#0b8a9e","#b08800","#5c940d","#d9480f","#495057","#1098ad","#ae3ec9"];
 const MON=["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
 const ST={ja:"Bemannad",kanske:"Preliminär","":"Ingen coach"};
-const S={role:"",allowed:[],presence:[],bslots:[],bookings:[],bkTab:"tider",bkStatus:"",schoolvisits:[],svsign:[],trainslots:[],trainex:[],groups:[],groupF:"",day:"",svMonth:"",svDay:"",week:"",comps:[],camps:[],allComps:[],docs:[],calMonth:"",calDay:"__today",calOff:[],calMine:false,coaches:[],assign:[],view:"tavlingar",q:"",sort:"datum",coachF:"",typeF:"",statusF:"all",showPast:false,myId:null,meCoach:null,profileId:null,canWrite:true,loaded:false};
+const S={role:"",allowed:[],presence:[],bslots:[],bookings:[],bkTab:"tider",bkStatus:"",schoolvisits:[],svsign:[],trainslots:[],trainex:[],groups:[],groupF:"",day:"",svMonth:"",svDay:"",week:"",comps:[],camps:[],events:[],allComps:[],docs:[],calMonth:"",calDay:"__today",calOff:[],calMine:false,coaches:[],assign:[],view:"tavlingar",q:"",sort:"datum",coachF:"",typeF:"",statusF:"all",showPast:false,myId:null,meCoach:null,profileId:null,canWrite:true,loaded:false};
 let db=null,fs=null,auth=null,unsubs=[];
 const mkDb=()=>({collection:name=>({onSnapshot:(f,e)=>onSnapshot(collection(fs,name),f,e),
   doc:id=>{const r=id?doc(fs,name,id):doc(collection(fs,name));return{id:r.id,set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),get:()=>getDoc(r)}}})});
@@ -378,7 +378,7 @@ async function start(u){
     $("#nav").hidden=false;$("#menuBtn").hidden=false;$("#main").innerHTML='<div class="empty">Laddar tävlingar…</div>';
     const timer=setTimeout(()=>{if(!S.loaded)gate('Det går inte att nå listan just nu. Försök igen om en stund.')},10000);
     const onErr=e=>{clearTimeout(timer);toast("Kunde inte läsa data ("+e.code+")")};
-    const sub=(name,key)=>unsubs.push(db.collection(name).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));if(key==="comps"){S.allComps=S.comps;S.camps=S.comps.filter(c=>c.kind==="camp");S.comps=S.comps.filter(c=>c.kind!=="camp")}S.loaded=true;clearTimeout(timer);resolveMe();render()},onErr));
+    const sub=(name,key)=>unsubs.push(db.collection(name).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));if(key==="comps"){S.allComps=S.comps;S.camps=S.comps.filter(c=>c.kind==="camp");S.events=S.comps.filter(c=>c.kind==="event");S.comps=S.comps.filter(c=>c.kind!=="camp"&&c.kind!=="event")}S.loaded=true;clearTimeout(timer);resolveMe();render()},onErr));
     sub("comps","comps");sub("coaches","coaches");sub("assign","assign");sub("presence","presence");sub("schoolvisits","schoolvisits");sub("svsign","svsign");sub("trainslots","trainslots");sub((window.BOOK_PREFIX||"")+"bslots","bslots");sub((window.BOOK_PREFIX||"")+"bookings","bookings");sub("groups","groups");sub("docs","docs");sub("trainex","trainex");if(isAdmin())sub("allowed","allowed");
     markSeen();
   }
@@ -713,12 +713,41 @@ async function docOpen(id,btn){
   catch(e){toast("Kunde inte hämta dokumentet")}btn.disabled=false}
 async function docDelete(id){const f=S.docs.find(x=>x.id===id);if(!f)return false;
   return w(async()=>{for(let i=0;i<f.parts;i++)await db.collection("docparts").doc(id+"__"+i).delete();await db.collection("docs").doc(id).delete()},"Dokumentet togs bort")}
+/* ================= ÖVRIGT (möten, aktiviteter m.m. i kalendern) ================= */
+const EVT=["Möte","Aktivitet","Annat"];
+const evTime=e=>e.time?(e.time+(e.timeEnd?"–"+e.timeEnd:"")):"Heldag";
+const canDelEv=e=>isAdmin()||(e.createdBy&&e.createdBy===S.myId);
+function evForm(e={}){
+  open(`<h2>${e.id?"Ändra":"Lägg till"} övrigt</h2><form id="evF" class="f">
+  <label class="w">Rubrik<input name="name" required maxlength="120" placeholder="t.ex. Tränarmöte" value="${esc(e.name)}"></label>
+  <label>Typ<select name="type">${EVT.map(t=>`<option ${e.type===t?"selected":""}>${t}</option>`).join("")}</select></label>
+  <label>Datum<input type="date" name="start" required value="${esc(e.start||(S.calDay&&S.calDay!=="__today"?S.calDay:today))}"></label>
+  <label>Starttid (valfritt)<input type="time" name="time" value="${esc(e.time)}"></label>
+  <label>Sluttid (valfritt)<input type="time" name="timeEnd" value="${esc(e.timeEnd)}"></label>
+  <label>Till och med datum (valfritt)<input type="date" name="end" value="${esc(e.end&&e.end!==e.start?e.end:"")}"></label>
+  <label>Plats<input name="place" value="${esc(e.place)}"></label>
+  <label class="w">Anteckning<textarea name="note" rows="3">${esc(e.note)}</textarea></label>
+  <div class="row w">${e.id&&canDelEv(e)?`<button type="button" class="btn ghost" id="delEv" style="margin-right:auto;color:#d6336c">Ta bort</button>`:""}<button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn">Spara</button></div></form>`);
+  $("#evF").onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(ev.target));for(const k in d)d[k]=d[k].trim();
+    if(!d.end||d.end<d.start)d.end=d.start;if(!EVT.includes(d.type))d.type="Annat";
+    const ref=e.id?db.collection("comps").doc(e.id):db.collection("comps").doc();
+    if(await w(()=>ref.set({...d,kind:"event",createdBy:e.createdBy||S.myId||"",createdByName:e.createdByName||(S.meCoach?S.meCoach.name:S.myEmail||""),updated:new Date().toISOString()}),"Sparat"))dlg.close()};
+  const del=$("#delEv");if(del)del.onclick=()=>{if(del.dataset.sure){w(()=>db.collection("comps").doc(e.id).delete(),"Borttaget").then(ok=>ok&&dlg.close())}else{del.dataset.sure=1;del.textContent="Klicka igen för att ta bort"}};
+}
+function evDetail(id){const e=S.events.find(x=>x.id===id);if(!e)return;
+  open(`<div class="row" style="justify-content:space-between;align-items:center;--tc:${CALT.event.c}"><span class="tag">${esc(e.type||"Övrigt")}</span><button class="btn small ghost" id="evEdit">✎ Ändra${canDelEv(e)?" / ta bort":""}</button></div><h2>${esc(e.name)}</h2>
+   <div class="meta" style="margin-top:-6px"><span>${esc(range(e))}</span><span>${esc(evTime(e))}</span>${e.place?`<span>${esc(e.place)}</span>`:""}</div>
+   ${e.note?`<p style="white-space:pre-wrap;margin:0">${esc(e.note)}</p>`:""}${e.createdByName?`<p class="note" style="margin:0">Inlagt av ${esc(e.createdByName)}</p>`:""}
+   <div class="row"><button class="btn" data-close>Stäng</button></div>`);
+  $("#evEdit").onclick=()=>evForm(e)}
 /* ================= KALENDER ================= */
-const CALT={comp:{n:"Tävling",c:"#1c6fd6"},camp:{n:"Läger",c:"#0ca678"},train:{n:"Träning",c:"#e8590c"},sv:{n:"Skolbesök",c:"#d6336c"},bk:{n:"Bokning",c:"#9c36b5"}};
+const CALT={comp:{n:"Tävling",c:"#1c6fd6"},camp:{n:"Läger",c:"#0ca678"},train:{n:"Träning",c:"#e8590c"},sv:{n:"Skolbesök",c:"#d6336c"},bk:{n:"Bokning",c:"#9c36b5"},event:{n:"Övrigt",c:"#1098ad"}};
 const calOn=t=>!S.calOff.includes(t);
 function calItems(d){
   const out=[],me=myId();
-  for(const c of S.allComps){const e=c.end||c.start;if(!c.start||d<c.start||d>e)continue;const t=c.kind==="camp"?"camp":"comp",my=myStatus(c.id),st=compStatus(c.id);
+  for(const e of S.events){const end=e.end||e.start;if(!e.start||d<e.start||d>end)continue;
+    out.push({t:"event",k:e.type,time:evTime(e),title:e.name,meta:[e.place,e.note].filter(Boolean).join(" · "),mine:false,attr:`data-ev="${esc(e.id)}"`,sort:e.time||"0"})}
+  for(const c of S.comps.concat(S.camps)){const e=c.end||c.start;if(!c.start||d<c.start||d>e)continue;const t=c.kind==="camp"?"camp":"comp",my=myStatus(c.id),st=compStatus(c.id);
     out.push({t,time:c.start===e?"Heldag":(d===c.start?"Start":d===e?"Sista dag":"Pågår"),title:c.name,meta:[c.place,st==="ja"?"Bemannad":st==="kanske"?"Preliminär":"Ingen coach än",my==="ja"?(t==="camp"?"Du kan":"Du åker"):my==="kanske"?"Du: kanske":""].filter(Boolean).join(" · "),mine:my==="ja"||my==="kanske",attr:`data-open="${esc(c.id)}"`,sort:"0"})}
   for(const s of sessionsOn(d)){const mine=!!me&&((s.ord.includes(me)&&!s.absIds.includes(me))||s.abs.some(x=>x.subCoach===me));
     const who=s.ord.map(id=>s.absIds.includes(id)?((s.abs.find(x=>x.absent===id)||{}).subCoach?coachById(s.abs.find(x=>x.absent===id).subCoach).name+" (ers.)":coachById(id).name+" (kan inte)"):coachById(id).name);
@@ -728,9 +757,9 @@ function calItems(d){
   const byCoach={};for(const s of S.bslots){if(s.date!==d||s.status==="cancelled")continue;(byCoach[s.coach]=byCoach[s.coach]||[]).push(s)}
   for(const [cid,l] of Object.entries(byCoach)){l.sort((a,b)=>(a.start||"").localeCompare(b.start||""));const b=l.filter(s=>s.status==="booked").length,o=l.filter(s=>s.status==="open").length;
     out.push({t:"bk",time:l[0].start+"–"+l[l.length-1].end,title:"Individuell träning – "+((coachById(cid)||{}).name||l[0].coachName||"Tränare"),meta:[l[0].hall,l.length+(l.length===1?" tid":" tider"),b?b+" bokad"+(b===1?"":"e"):"",o?o+" ledig"+(o===1?"":"a"):""].filter(Boolean).join(" · "),mine:!!me&&cid===me,attr:`data-calbk="1"`,sort:l[0].start||""})}
-  return out.filter(x=>calOn(x.t)&&(!S.calMine||x.mine)).sort((a,b)=>a.sort.localeCompare(b.sort));
+  return out.filter(x=>calOn(x.t)&&(!S.calMine||x.mine||x.t==="event")).sort((a,b)=>a.sort.localeCompare(b.sort));
 }
-function calItem(x){const c=CALT[x.t];return `<button type="button" class="ag-i ${x.mine?"mine":""}" style="--ac:${c.c}" ${x.attr}><span class="ag-t">${esc(x.time)}</span><span><span class="ag-k">${c.n}${x.mine?" · du":""}</span><span class="ag-n">${x.cancel?"<s>":""}${esc(x.title)}${x.cancel?"</s>":""}</span>${x.meta?`<span class="ag-m">${esc(x.meta)}</span>`:""}</span></button>`}
+function calItem(x){const c=CALT[x.t];return `<button type="button" class="ag-i ${x.mine?"mine":""}" style="--ac:${c.c}" ${x.attr}><span class="ag-t">${esc(x.time)}</span><span><span class="ag-k">${esc(x.k||c.n)}${x.mine?" · du":""}</span><span class="ag-n">${x.cancel?"<s>":""}${esc(x.title)}${x.cancel?"</s>":""}</span>${x.meta?`<span class="ag-m">${esc(x.meta)}</span>`:""}</span></button>`}
 function calView(){
   if(S.calDay==="__today"){S.calDay=today;S.calMonth=today.slice(0,7)}
   const month=S.calMonth||today.slice(0,7),mDate=pd(month+"-01"),first=month+"-01",start=mondayOf(first),m=mDate.getMonth();
@@ -742,7 +771,7 @@ function calView(){
   let list;
   if(S.calDay){const it=calItems(S.calDay);list=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${esc(longDay(S.calDay))}</b><button class="linkb" data-calday="">Visa hela månaden</button></div>${it.length?`<div class="agenda">${it.map(calItem).join("")}</div>`:`<div class="empty">Inget den här dagen.</div>`}`}
   else{const ds=days.filter(x=>x.it.length);list=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${esc(mName)}</b></div>${ds.length?`<div class="agenda">${ds.map(x=>`<h3 class="ag-d">${esc(longDay(x.d))}</h3>${x.it.map(calItem).join("")}`).join("")}</div>`:`<div class="empty">Inget den här månaden.</div>`}`}
-  return `<div class="bar"><h2 style="font-size:30px;flex:1">Kalender</h2></div>
+  return `<div class="bar"><h2 style="font-size:30px;flex:1">Kalender</h2><button class="btn" id="addEv">+ Lägg till övrigt</button></div>
   <div class="calf">${Object.entries(CALT).map(([k,v])=>`<label class="chip" style="--ac:${v.c}"><input type="checkbox" data-calt="${k}" ${calOn(k)?"checked":""}><i></i> ${v.n}</label>`).join("")}${S.meCoach?`<label class="chip"><input type="checkbox" id="calMine" ${S.calMine?"checked":""}> Bara mina</label>`:""}</div>
   <div class="calwrap"><div><div class="calnav"><button class="btn small ghost" data-calm="-1" aria-label="Föregående månad">‹</button><b>${esc(mName)}</b><button class="btn small ghost" data-calm="1" aria-label="Nästa månad">›</button><button class="btn small ghost" data-calm="0">Idag</button></div>
    <div class="cal"><div class="cal-h">${DSH.map(x=>`<span>${x}</span>`).join("")}</div><div class="cal-g">${cells}</div></div></div>
@@ -994,7 +1023,7 @@ $("#main").addEventListener("click",async e=>{const b=e.target.closest("button,h
   if(d.unallow){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klicka igen";return}return w(()=>db.collection("allowed").doc(d.unallow).delete(),"Borttagen")}
   if(b.id==="addBk")return bkForm();if(b.id==="bkExcel")return bkExcelDialog();
   if(d.bktab||d.bkcancel||d.bkdel||d.bkpaid||d.bkinv||d.bkreopen)return bkAction(d,b);
-  if(b.id==="addCamp")return compForm({},"camp");
+  if(b.id==="addCamp")return compForm({},"camp");if(b.id==="addEv")return evForm();if(d.ev)return evDetail(d.ev);
   if("calday" in d){S.calDay=d.calday===S.calDay?"":d.calday;if(d.calday)S.calMonth=d.calday.slice(0,7);return render()}
   if("calm" in d){if(+d.calm===0){S.calMonth=today.slice(0,7);S.calDay=today}else{const m=pd((S.calMonth||today.slice(0,7))+"-01");m.setMonth(m.getMonth()+ +d.calm);S.calMonth=ymd(m).slice(0,7);S.calDay=""}return render()}
   if(d.calbk){S.bkTab="tider";return go("bokningar")}

@@ -32,7 +32,9 @@ service cloud.firestore {
     match /comps/{compId} {
       allow read: if isAllowed();
       allow create, update: if isAllowed();
-      allow delete: if isAdmin();
+      // Admin tar bort allt. Den som lagt in en övrig händelse (möte m.m.) får ta bort den.
+      allow delete: if isAdmin() ||
+        (isAllowed() && resource.data.kind == 'event' && resource.data.createdBy == request.auth.uid);
     }
 
     // Coacher: man kan skapa sig själv, ändra sin egen profil och koppla sig
