@@ -92,3 +92,15 @@ Testversionen sparar bokningar i `test_bslots` / `test_bookings`, skilt från ri
 6. Testa: GitHub → **Actions → Bokningsmail → Run workflow**. Körningen sker sedan automatiskt var 10:e minut.
 
 Obs: GitHub pausar schemalagda körningar om repot inte ändrats på 60 dagar. Du får då ett mail från GitHub; tryck "Enable workflow" under Actions.
+
+## Närvaro (LOK-underlag) – TESTVERSION
+
+Fliken **Närvaro** och knappen **Ta närvaro** på varje träningspass. Finns just nu i testversionen `https://martin89jr-png.github.io/coacher/beta/` och sparar i den riktiga databasen (samlingarna `players` och `attendance`), så det som läggs in följer med när funktionen flyttas till den vanliga appen.
+
+1. **Publicera reglerna först:** kopiera hela `firestore.rules` till Firebase → Firestore Database → Rules → **Publish**. Annars nekas närvaron.
+2. **Lägg in spelarna:** Närvaro → **Spelare** → *+ Ny spelare* eller *Importera lista* (Excel/CSV, t.ex. en export av medlemsregistret, eller rader inklistrade från Excel). Av personnummer sparas bara födelseåret och könet.
+3. **På träningen:** Träningar → tryck på passet → **Ta närvaro** → bocka av spelarna → **Spara närvaro**. Ordinarie coacher (och ersättare) är förvalda som ledare.
+4. **Underlag:** Närvaro → välj grupp och termin → **Excel (LOK-underlag)**. Filen har flikarna *Pass*, *Närvaro per person*, en närvarolista per grupp och *Saknar närvaro*.
+
+Appen kontrollerar RF:s grundkrav för LOK-stöd per pass: minst 1 ledare, minst 3 deltagare som fyller 7–25 år under året och minst 45 minuter. Kontrollera alltid mot RF:s och kommunens aktuella regler.
+Närvaron förs inte över automatiskt till Idrottsarenan (det kräver en godkänd systemintegration med RF); Excel-filen är underlaget för registreringen där.

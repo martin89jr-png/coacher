@@ -196,6 +196,27 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------- NÄRVARO ----------
+    // Spelarregister: alla behöriga kan lägga till och ändra spelare, bara admin kan ta bort.
+    // Bara namn, födelseår, kön och grupper sparas (inga personnummer).
+    match /players/{id} {
+      allow read: if isAllowed();
+      allow create, update: if isAllowed() &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80 &&
+        request.resource.data.groups is list && request.resource.data.groups.size() <= 30;
+      allow delete: if isAdmin();
+    }
+    // Närvaro per pass (id = pass-id + '__' + datum): alla behöriga registrerar och ändrar, bara admin tar bort.
+    match /attendance/{id} {
+      allow read: if isAllowed();
+      allow create, update: if isAllowed() &&
+        id == request.resource.data.slot + '__' + request.resource.data.date &&
+        request.resource.data.players is list && request.resource.data.players.size() <= 300 &&
+        request.resource.data.coaches is list && request.resource.data.coaches.size() <= 50;
+      allow delete: if isAdmin();
+    }
+
     // Senast inloggad: var och en skriver bara sin egen rad, alla behöriga kan läsa.
     match /presence/{uid} {
       allow read: if isAllowed();
